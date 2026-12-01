@@ -91,11 +91,7 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "fx.c"
 
 /* ------------------------------------------------- MIDI, sequencer --- */
-#ifndef FELUCCA_USB_HOST
-#define FELUCCA_USB_HOST 1       /* bs20: the BSP's opt-in MIDI host (MENU > AUDIO > USB MODE: MOTHER; usb_mother.c) */
-#endif
 #include "../bsp/chip/usb.c"
-#include "usb_mother.c"
 #if FELUCCA_UART
 #include "midi_uart.c"
 #endif
