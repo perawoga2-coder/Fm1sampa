@@ -238,7 +238,7 @@ static volatile uint32_t so_w, so_r;
 #ifndef MRQ
 #define MRQ 4096u
 #endif
-static uint8_t mr_q[MRQ];
+static uint8_t mr_q[MRQ] __attribute__((section(".pool")));   /* (the pool: the audio's RAM keeps its room) */
 static volatile uint32_t mr_w, mr_r;
 static uint8_t tx_mid;                                  /* 0 between messages, 2 a mirror frame half sent */
 #endif
@@ -1189,6 +1189,20 @@ static void ep1_tx(void)
     sie_wr(S_TXCSR1, sie_rd(S_TXCSR1) | 0x01u);
     usb.tx_pkts++;
 }
+
+#if FELUCCA_MIRROR
+/* the screen mirror, from the main loop: EP1's next packet now if the last has gone (the poll alone sends at most two a
+ * millisecond; the host takes more). Notes and SysEx still go first: the same sender. Interrupts off around it: the poll
+ * uses the same SIE index (fm1-base's usb_mirror_pump) */
+static __attribute__((unused)) void usb_mirror_pump(void)
+{
+    if (!usb.config || mr_r == mr_w)
+        return;
+    fm1_irq_off();
+    ep1_tx();
+    fm1_irq_on();
+}
+#endif
 
 #if FELUCCA_CDC
 static void ep3_rx(void)                                /* leaves the packet (NAK) while the ring is full */

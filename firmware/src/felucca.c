@@ -47,6 +47,12 @@
                                     * main.c turns 2ND CORE off), not a restart: as Felucca's own second core did */
 #define FM1_CRASH_CTX_N 1u         /* chip/fm1_irq.h: the registers of the last crash only (80 B of .noinit; four would
                                     * not fit beside the project slots) */
+#ifndef FELUCCA_MIRROR
+#define FELUCCA_MIRROR 1         /* bs23 FM MONITOR: the screen to Burger Studio over USB (mirror.c; needs FELUCCA_OTA) */
+#endif
+#if FELUCCA_MIRROR && !FELUCCA_OTA
+#error "FELUCCA_MIRROR needs FELUCCA_OTA"
+#endif
 #ifndef FELUCCA_VERSION
 #define FELUCCA_VERSION "v1.8.2" /* shown in the menu, the console and the editor; build.py --release X.Y */
 #endif
@@ -126,6 +132,9 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "../bsp/chip/ota.c"
 #include "ota_hw.c"
 #include "editor.c"              /* web editor SysEx (needs the OTA SysEx plumbing) */
+#if FELUCCA_MIRROR
+#include "mirror.c"              /* bs23 FM MONITOR: the screen to Burger Studio (MPL-2.0, from fm1-base) */
+#endif
 #endif
 #if FELUCCA_CDC
 #include "console.c"

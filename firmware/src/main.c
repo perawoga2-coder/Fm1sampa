@@ -230,9 +230,21 @@ static void fm1_main(void)
         }
 #if FELUCCA_OTA
         ed_service();                                   /* web editor SysEx */
+#if FELUCCA_MIRROR
+        {
+            uint32_t d = ota_service();                 /* M-UPGRADE handshake */
+            if (d == 8u && ota_dec[2] == 0x50u)         /* bs23 FM MONITOR request (mirror.c): 0 off, 1 on, 2 refresh */
+                mirror_cmd(ota_dec[6]);
+            mirror_step();
+        }
+#else
         ota_service();                                  /* M-UPGRADE handshake */
+#endif
         if (usb.ota_req) {                              /* M-UPGRADE upgrade command */
             usb.ota_req = 0;
+#if FELUCCA_MIRROR
+            mirror_off();                               /* (the update's screens are not the monitor's) */
+#endif
             panic_req = (1u << NTRK) - 1u;               /* every track (bit per track) */
             scr_wake_now();                             /* (its progress on the screen) */
             if (flash_ok)
