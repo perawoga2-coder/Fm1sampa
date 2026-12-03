@@ -909,6 +909,7 @@ static void seq_start(void)
         if (t->p[P_LTRIG] && t->p[P_LSYNC])        /* LFO 2 FREE + SYNC: in time with the bars from PLAY */
             t->lfo_ph = (uint32_t)t->p[P_LPHASE] << 25;
     }
+    mother_transport(0xFAu);                       /* usb_mother.c: a MOTHER sends Start */
     song.tick = 0;
     beat_pos = 0; beat_n = 0;                      /* the ARP LED's beat from the top too */
     clk_pos = CLK_START;                           /* the metronome's first beat with step 0 */
@@ -932,6 +933,7 @@ static void seq_stop(void)
 {
     uint32_t i;
     song.playing = 0;
+    mother_transport(0xFCu);                       /* usb_mother.c: a MOTHER sends Stop */
     lane_release();                                /* (bs17: the SAMPLE row's note) */
     cin_left = 0;                                  /* (a count-in: cancelled, nothing recorded) */
     cin_flush = 0;
@@ -1484,7 +1486,7 @@ static void events_block(uint32_t n)
         uint32_t source = midi_in_source[at] ? midi_in_source[at] : 1u, ms = midi_in_ms[at];
         mi_r++;
         if (status >= 0xF8u) {
-            if (clock_mode == source) {
+            if (clock_mode == source && !(source == 1u && usb_host_active())) {   /* (a MOTHER leads: the device's clock is not followed) */
                 if (status == 0xF8u)
                     midi_clock_pulse(ms);
                 else
@@ -1528,6 +1530,7 @@ static void events_block(uint32_t n)
         beat_pos = beat_pos < beat_samples() ? beat_pos : 0u;
         beat_n = (beat_n + 1u) & 3u;
     }
+    mother_clock_block(n, beat_samples());          /* usb_mother.c: a MOTHER's Clock */
     if (song.playing)
         song.tick++;
 }
