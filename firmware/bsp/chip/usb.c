@@ -238,7 +238,7 @@ static volatile uint32_t so_w, so_r;
 #ifndef MRQ
 #define MRQ 4096u
 #endif
-static uint8_t mr_q[MRQ] __attribute__((section(".pool")));   /* (the pool: the audio's RAM keeps its room) */
+static uint8_t mr_q[MRQ];
 static volatile uint32_t mr_w, mr_r;
 static uint8_t tx_mid;                                  /* 0 between messages, 2 a mirror frame half sent */
 #endif
