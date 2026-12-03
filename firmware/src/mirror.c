@@ -46,8 +46,9 @@
 #define MR_REDRAW_ROOM (MRQ * 3u / 4u)                /* once the ring has this much room */
 #define MR_HASH(c) ((((uint32_t)(c)) * 40503u) >> 10 & 63u)
 #ifndef MR_SEGW
-#define MR_SEGW 30u                                   /* a row's segments: only the changed ones are sent (4 B a segment
-                                                       * of each row in the pool, 240 x 8 x 4 = 7.5 KB at 30) */
+#define MR_SEGW 60u                                   /* a row's segments: only the changed ones are sent (4 B a segment
+                                                       * of each row in the pool: 240 x 4 x 4 = 3.75 KB at 60. fm1-base
+                                                       * has 30: Burger's pool has no room for 7.5 KB) */
 #endif
 #define MR_NSEG (MR_W / MR_SEGW)
 _Static_assert(MR_W % MR_SEGW == 0, "MR_SEGW divides the row");
@@ -80,8 +81,8 @@ static struct {
 } mr;
 static uint32_t mr_seg[MR_H][MR_NSEG] MR_POOL;        /* what the viewer has: each row's segments' hashes */
 static uint32_t mr_mh[MR_MROWS][MR_NSEG] MR_POOL;     /* the frame being coded: its rows' new hashes */
-static uint8_t mr_msg[6 + 5 + MR_CAP + MR_ROWMAX + 1] MR_POOL;
-static uint8_t mr_wire[2 + (sizeof mr_msg * 8u + 6u) / 7u] MR_POOL;
+static uint8_t mr_msg[6 + 5 + MR_CAP + MR_ROWMAX + 1];   /* (these two in .bss, 2.1 KB: the pool is nearly full) */
+static uint8_t mr_wire[2 + (sizeof mr_msg * 8u + 6u) / 7u];
 
 static int mr_bit(const uint32_t *m, uint32_t r) { return (int)(m[r >> 5] >> (r & 31u) & 1u); }
 static void mr_set(uint32_t *m, uint32_t r, int on)
