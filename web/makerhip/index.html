@@ -141,6 +141,7 @@
         <p data-th="เฟิร์มแวร์สำหรับ M-VAVE FM-1 เน้นแซมเปิล ติดตั้งผ่าน Chrome ด้วยสาย USB-C" data-en="Firmware for the M-VAVE FM-1, sampling first. Installs from Chrome over USB-C."></p>
         <a href="../webapp/installer/" data-th="ติดตั้งเฟิร์มแวร์" data-en="INSTALL FIRMWARE"></a>
         <a class="hub" href="https://thefirmwarehub.com/?q=Burger" rel="noopener" data-th="บน THE FIRMWARE HUB" data-en="ON THE FIRMWARE HUB"></a>
+        <a class="hub" href="../webapp/emu/" data-th="ลองเล่นบนเว็บ" data-en="TRY IT IN THE BROWSER"></a>
         <div class="note"><a class="guide" href="guide/">SAMPLING GUIDE</a> · <span data-th="สำรองข้อมูลเครื่องก่อนติดตั้ง" data-en="Back up your FM-1 first"></span></div>
       </article>
       <article class="card">
@@ -150,6 +151,22 @@
         <a href="https://perawoga2-coder.github.io/stack/" data-th="ติดตั้ง STACK" data-en="INSTALL STACK"></a>
         <a class="hub" href="https://perawoga2-coder.github.io/stack/emu/" rel="noopener" data-th="ลองเล่นบนเว็บ" data-en="TRY IT IN THE BROWSER"></a>
         <div class="note"><span>Beta 4.22</span> · <span data-th="ติดตั้งผ่าน Chrome ด้วยสาย USB-C" data-en="Installs from Chrome over USB-C"></span></div>
+      </article>
+      <article class="card">
+        <canvas id="i5" width="24" height="24" aria-hidden="true"></canvas>
+        <h2>DRUM X <span class="beta">BETA</span></h2>
+        <p data-th="เฟิร์มแวร์กลองสำหรับ M-VAVE FM-1: กลอง เบส และลูป 8 แทร็ก สเต็ปซีเควนเซอร์ ลูปเปอร์ และเอฟเฟกต์" data-en="A drum firmware for the M-VAVE FM-1: drums, bass and loops. Eight tracks, a step sequencer, a looper and effects."></p>
+        <a href="https://perawoga2-coder.github.io/drumx/install/" data-th="ติดตั้ง DRUM X" data-en="INSTALL DRUM X"></a>
+        <a class="hub" href="https://perawoga2-coder.github.io/drumx/emu/" rel="noopener" data-th="ลองเล่นบนเว็บ" data-en="TRY IT IN THE BROWSER"></a>
+        <div class="note"><span data-th="ติดตั้งผ่าน Chrome ด้วยสาย USB-C" data-en="Installs from Chrome over USB-C"></span></div>
+      </article>
+      <article class="card">
+        <canvas id="i6" width="24" height="24" aria-hidden="true"></canvas>
+        <h2>DRUMX STEM <span class="beta">BETA</span></h2>
+        <p data-th="เฟิร์มแวร์กลองแยกอีกตัวสำหรับ FM-1 เน้นไซแทรนซ์ ไซเคเดลิกแอมเบียนต์แบบหนัก เทคโน และฮาร์ดเทคโน" data-en="A separate drum firmware for the FM-1, aimed at psytrance, hard psychedelic ambient, techno and hard techno."></p>
+        <a href="https://perawoga2-coder.github.io/-drumx-stem/install/" data-th="ติดตั้ง DRUMX STEM" data-en="INSTALL DRUMX STEM"></a>
+        <a class="hub" href="https://perawoga2-coder.github.io/-drumx-stem/emu/" rel="noopener" data-th="ลองเล่นบนเว็บ" data-en="TRY IT IN THE BROWSER"></a>
+        <div class="note"><span data-th="ติดตั้งผ่าน Chrome ด้วยสาย USB-C" data-en="Installs from Chrome over USB-C"></span></div>
       </article>
       <article class="card">
         <canvas id="i2" width="24" height="24" aria-hidden="true"></canvas>
@@ -277,9 +294,9 @@ function logo() {
   text("MAKER HIP", Math.floor((176 - w - s) / 2), 4, s, P.orange, P.ink);
 }
 
-/* the pixel icons, bobbing: a burger, the FM-1, a sound bank (a record), 16 Track (a mixer) */
+/* the pixel icons, bobbing: a burger, the FM-1, a sound bank (a record), 16 Track (a mixer), STACK, Drum X, Drumx stem */
 function icons(t) {
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 7; k++) {
     const c = $("i" + k).getContext("2d");
     setCtx(c);
     c.clearRect(0, 0, 24, 24);
@@ -307,6 +324,16 @@ function icons(t) {
         const y = 18 - j * 4 + b, x = 4 + off[j];
         R(x, y - 1, 15, 1, ["#ff7a2f", "#4da3ff", "#34d399", "#ff5ca8"][j]);
         R(x, y, 15, 3, "#c08a52"); R(x + 6, y + 1, 3, 1, "#3a2416");
+      }
+    } else if (k === 5) {
+      /* DRUM X: a 3x3 grid of pads, one lit and stepping */
+      const lit = Math.floor(t * 4) % 9;
+      for (let j = 0; j < 9; j++) R(3 + (j % 3) * 6, 4 + Math.floor(j / 3) * 6 + b, 5, 5, j === lit ? "#ff7a2f" : "#4b5263");
+    } else if (k === 6) {
+      /* DRUMX STEM: bars bouncing like a low-end meter */
+      for (let j = 0; j < 6; j++) {
+        const h = 3 + Math.round((Math.sin(t * 3 + j * 1.1) + 1) * 4.5);
+        R(3 + j * 3, 20 - h + b, 2, h, ["#ff7a2f", "#4da3ff", "#34d399", "#ff5ca8", "#ffd86b", "#c084fc"][j]);
       }
     } else {
       const a = t * 2;

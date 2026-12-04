@@ -31,3 +31,7 @@ thanks the work below; each keeps its own licence (see [LICENSE](LICENSE), [LICE
   [gospodindilly-ops](https://github.com/gospodindilly-ops) (the second core, #247),
   [bonszaimusic](https://www.youtube.com/@bonszaimusic) / [fgunited](https://github.com/fgunited)
   (external MIDI-clock sequencer and ARP phase drift fix, #269; TRS MIDI clock timestamping under CC load, #258)
+
+The browser emulator (web/emu/: the page, its worklet and the panel drawing) is fm1-base's (MPL-2.0, Charles Vestal,
+https://github.com/charlesvestal/fm1-base), with its Barlow fonts (SIL OFL 1.1, web/emu/fonts/OFL.txt); tests/webemu.c
+(the firmware's own UI and sound against a simulated FM-1) follows tests/ui_test.c and fm1-base's web/emu/emu_web.c.
