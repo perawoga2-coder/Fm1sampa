@@ -52,6 +52,9 @@ static volatile uint8_t transport_req;   /* 1 start, 2 stop, 3 restart (from the
 static volatile uint8_t panic_req;       /* bit per track: release every sounding note (preset / engine change) */
 static volatile uint8_t clock_lost;      /* 1.8: an external clock (G_CLOCK 1 USB, 2 TRS) stopped coming: the play
                                           * stopped (the UI says so) */
+static uint8_t clk_auto;                 /* bs24: CLK was set to this source (1 USB, 2 TRS) by a clock / Start coming in on it
+                                          * while CLK was INT; 0 when CLK was set by hand. Back to INT when it stops coming. */
+static uint32_t clk_seen_ms;             /* bs24: when the last clock / transport byte of that source came */
 static volatile uint8_t midi_hint;       /* MIDI IN played track n - 1, which is not the selected one (the UI says so) */
 static volatile uint8_t midi_seen;       /* 1.5.5 (#208): bit per track, a MIDI IN note-on played it since the UI last
                                           * looked (ui_input.c midi_follow: the track's light, AUTO SELECT;
@@ -1486,6 +1489,20 @@ static void events_block(uint32_t n)
         uint32_t source = midi_in_source[at] ? midi_in_source[at] : 1u, ms = midi_in_ms[at];
         mi_r++;
         if (status >= 0xF8u) {
+            /* bs24: on CLK INT, a clock or Start from the leader (USB, TRS) makes this FM-1 follow it, like STACK. A
+             * clock tick alone does not take over a local play, a Start or Continue does. A Stop does not switch. */
+            if (!clock_mode && source <= 2u && status != 0xFCu && (status != 0xF8u || !song.playing) &&
+                !(source == 1u && usb_host_active())) {
+                song.g[G_CLOCK] = (int16_t)source;
+                clock_mode = clk_auto = (uint8_t)source;
+                seq_stop();
+                memset(&midi_clock, 0, sizeof midi_clock);
+                midi_clock.mode = (uint8_t)clock_mode;
+                midi_beat_samples = 0;
+            }
+            if (clock_mode == source) {
+                clk_seen_ms = ms;
+            }
             if (clock_mode == source && !(source == 1u && usb_host_active())) {   /* (a MOTHER leads: the device's clock is not followed) */
                 if (status == 0xF8u)
                     midi_clock_pulse(ms);
@@ -1494,6 +1511,12 @@ static void events_block(uint32_t n)
             }
         } else
             midi_event(st, ch, d1, d2);
+    }
+    if (clk_auto && clk_auto != clock_mode)
+        clk_auto = 0;                                 /* (CLK turned by hand: it stays as set) */
+    else if (clk_auto && (int32_t)(fm1_ms - clk_seen_ms) > 1500) {
+        song.g[G_CLOCK] = 0;                          /* the leader went: lead again (the next block stops and resets) */
+        clk_auto = 0;
     }
     if (clock_mode) {
         seq_n = 0;

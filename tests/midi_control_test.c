@@ -984,9 +984,48 @@ static int pc_test(void)
     bad += check("  MIDI LEARN waiting: a PC is not taken for a CC, it loads", ok);
     return bad;
 }
+static int clock_auto_test(void)               /* bs24: CLK INT follows the leader's clock / Start by itself */
+{
+    int bad = 0; uint32_t src;
+    for (src = 1; src <= 2; src++) {
+        clock_setup(0);
+        clock_packet(src, 0xFC, 1);
+        bad += check("auto CLK: a Stop alone does not switch CLK", song.g[G_CLOCK] == 0 && !song.playing);
+        clock_packet(src, 0xFA, 2);
+        bad += check(src == 1 ? "auto CLK: USB Start on INT switches to USB and plays from step zero" : "auto CLK: TRS Start on INT switches to TRS and plays from step zero",
+                     song.g[G_CLOCK] == (int16_t)src && song.playing && trk[0].seq_idx == 0u);
+        clock_to(src, 2, 7);
+        bad += check("auto CLK: six pulses advance exactly one 16th step", trk[0].seq_idx == 1u && song.g[G_BPM] == 120);
+        clock_packet(src == 1u ? 2u : 1u, 0xFA, 140);
+        bad += check("auto CLK: the other source's Start is then ignored", song.g[G_CLOCK] == (int16_t)src);
+        clock_packet(src, 0xFC, 141);
+        bad += check("auto CLK: external Stop stops", !song.playing);
+        idle_ms(2000);
+        bad += check("auto CLK: the leader gone, CLK is INT again", song.g[G_CLOCK] == 0 && !song.playing);
+        seq_start(); events_block(CTL);
+        bad += check("auto CLK: local PLAY then plays on INT", song.playing && song.g[G_CLOCK] == 0);
+
+        clock_setup(0);
+        clock_to(src, 0, 7);
+        bad += check("auto CLK: clock ticks alone (stopped) switch CLK and follow the tempo", song.g[G_CLOCK] == (int16_t)src && !song.playing && song.g[G_BPM] == 120);
+
+        clock_setup(0);
+        seq_start(); events_block(CTL);
+        clock_packet(src, 0xF8, 5);
+        bad += check("auto CLK: a clock tick does not take over a local play", song.g[G_CLOCK] == 0 && song.playing);
+        clock_packet(src, 0xFA, 6);
+        bad += check("auto CLK: but a Start does", song.g[G_CLOCK] == (int16_t)src && song.playing && trk[0].seq_idx == 0u);
+
+        clock_setup(src);                          /* CLK set by hand stays when the clock stops */
+        clock_packet(src, 0xFA, 2); clock_to(src, 2, 7);
+        idle_ms(3000);
+        bad += check("auto CLK: CLK set by hand is left as set when the clock stops", song.g[G_CLOCK] == (int16_t)src);
+    }
+    return bad;
+}
 int main(void)
 {
-    int bad = controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
+    int bad = controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_auto_test() + clock_arp_and_boundaries() +
               arp_ext_stop_test() + usb_burst_test() + route_test() + route_block_test() + route_track_test() + follow_test() + cc_map_test() + learn_test() + pc_test();
     printf("%s\n", bad ? "MIDI CONTROL/CLOCK TEST FAILED" : "MIDI control/clock integration tests passed"); return bad != 0;
 }
