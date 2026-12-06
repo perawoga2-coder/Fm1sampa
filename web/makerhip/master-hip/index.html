@@ -32,6 +32,7 @@ body{background:radial-gradient(circle at 50% 30%,#2b1a4f 0,#120b26 60%,#0805120
 #fs[hidden]{display:none}
 #back{position:fixed;left:8px;top:8px;z-index:5;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px;text-decoration:none}
 #mus{position:fixed;left:8px;bottom:44px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
+#spk{position:fixed;left:8px;bottom:80px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
 #snd{position:fixed;left:8px;bottom:8px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
 #wrap video{display:none;position:absolute;pointer-events:none;z-index:3;border-top:3px solid #ffd84a;border-bottom:3px solid #ffd84a;box-shadow:0 0 30px #000}
 #tray{display:flex;gap:6px;align-items:stretch;justify-content:center}
@@ -63,11 +64,12 @@ body.fside .rcl{position:fixed;right:var(--lx);bottom:var(--by)}
 body.fside .abc{grid-template-rows:repeat(2,var(--b))}
 body.fside #fb-jump{grid-column:2;grid-row:1}body.fside #fb-punch{grid-column:1;grid-row:2}body.fside #fb-kick{grid-column:3;grid-row:2}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (pointer:coarse){#mus{bottom:auto;top:46px}#snd{bottom:auto;top:84px}}
-@media (pointer:coarse) and (orientation:portrait){#mus{top:auto;bottom:70px;left:calc(50% - 45px)}#snd{top:auto;bottom:26px;left:calc(50% - 45px)}}
+@media (pointer:coarse){#mus{bottom:auto;top:46px}#snd{bottom:auto;top:84px}#spk{bottom:auto;top:122px}}
+@media (pointer:coarse) and (orientation:portrait){#mus{top:auto;bottom:70px;left:calc(50% - 45px)}#snd{top:auto;bottom:26px;left:calc(50% - 45px)}#spk{top:auto;bottom:114px;left:calc(50% - 45px)}}
 </style></head><body>
 <div id="stars"></div>
 <button id="snd">SOUND: ON</button>
+<button id="spk">SOUNDS: CUSTOM</button>
 <button id="mus">MUSIC: ON</button>
 <button id="fs" hidden>FULLSCREEN</button>
 <a id="back" href="../">&#9664; MAKER HIP</a>
@@ -222,6 +224,32 @@ function operaPower(){gong(130,1.2,.3,-.04,0,BIG);cymbal(.4,.28,0);gong(720,.35,
 function operaGhost(){gong(760,.4,.22,.45,0);cymbal(.25,.22,.02);gong(900,.35,.18,.4,.14)}
 function operaDie(){gong(110,2.2,.38,-.12,0,BIG);cymbal(.8,.25,0);voice(900,300,1.1,.1,.15)}
 function operaClear(){[0,.14,.28,.42].forEach((d,i)=>gong(640+i*60,.3,.18,.4,d));gong(130,1.8,.32,-.03,.6,BIG);cymbal(.6,.28,.6);voice(520,1000,.9,.1,.75)}
+
+/* ---------- custom soundtrack (recorded sounds) + synthesized chapter-3 sounds ---------- */
+let spkOn=true;try{if(localStorage.getItem("mh_spk")==="0")spkOn=false}catch(e){}
+$("spk").textContent="SOUNDS: "+(spkOn?"CUSTOM":"ORIGINAL");
+$("spk").onclick=e=>{e.stopPropagation();spkOn=!spkOn;$("spk").textContent="SOUNDS: "+(spkOn?"CUSTOM":"ORIGINAL");try{localStorage.setItem("mh_spk",spkOn?"1":"0")}catch(e){}if(!spkOn)chantStop(.1);else sfx("zombie-spot",.5)};
+$("spk").addEventListener("pointerdown",e=>e.stopPropagation());
+const SBUF={},SFILES=["zombie-growl","zombie-spot","power3","chant"];
+function sfxLoad(){const c=AC();SFILES.forEach(n=>{if(SBUF[n]!==undefined)return;SBUF[n]=null;try{fetch(n+".mp3?v=1").then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(d=>{SBUF[n]=d}).catch(()=>{})}catch(e){}})}
+function sfx(n,vol,rate,loop){if(!sndOn||!spkOn)return null;try{const c=AC();if(SBUF[n]===undefined){sfxLoad();return null}const b=SBUF[n];if(!b)return null;const s=c.createBufferSource(),gn=c.createGain();s.buffer=b;s.playbackRate.value=rate||1;s.loop=!!loop;gn.gain.value=vol;s.connect(gn).connect(c.destination);s.start();s._g=gn;return s}catch(e){return null}}
+let chantSrc=null;function chantStart(){chantStop(.05);chantSrc=sfx("chant",.8)}
+function chantStop(fade){const s=chantSrc;chantSrc=null;if(!s)return;try{const c=AC();s._g.gain.setValueAtTime(s._g.gain.value,c.currentTime);s._g.gain.linearRampToValueAtTime(0,c.currentTime+fade);s.stop(c.currentTime+fade+.02)}catch(e){}}
+let growlT=6;function growlTick(dt){growlT-=dt;if(growlT<=0){growlT=9+Math.random()*7;sfx("zombie-growl",.32,.92+Math.random()*.16)}}
+/* chapter 3 synth: bowstring creak, twang, thunk, zombie cry */
+let bowS=null;
+function bowDrawStart(){if(!sndOn)return;bowDrawStop();try{const c=AC(),t=c.currentTime,o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),gn=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
+  o.type="sawtooth";o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(190,t+.55);o2.type="square";o2.frequency.setValueAtTime(141,t);o2.frequency.exponentialRampToValueAtTime(402,t+.55);
+  lfo.frequency.value=23;lg.gain.value=18;lfo.connect(lg);lg.connect(o.frequency);lp.type="bandpass";lp.Q.value=5;lp.frequency.setValueAtTime(380,t);lp.frequency.exponentialRampToValueAtTime(1100,t+.55);
+  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.05,t+.08);const g2=c.createGain();g2.gain.value=.4;o.connect(lp);o2.connect(g2).connect(lp);lp.connect(gn).connect(c.destination);o.start(t);o2.start(t);lfo.start(t);bowS={o,o2,lfo,gn,c}}catch(e){}}
+function bowDrawStop(){const b=bowS;bowS=null;if(!b)return;try{const t=b.c.currentTime;b.gn.gain.cancelScheduledValues(t);b.gn.gain.setValueAtTime(b.gn.gain.value,t);b.gn.gain.linearRampToValueAtTime(0,t+.05);[b.o,b.o2,b.lfo].forEach(x=>x.stop(t+.08))}catch(e){}}
+function bowTwang(){bowDrawStop();beep(210,.5,"triangle",.09,-30);beep(420,.3,"sine",.04,-20);whoosh(.2,.2,3200,500,.02)}
+function arrowThunk(){thump(130,.9,.1,0);beep(95,.12,"square",.07,-40);whoosh(.07,.35,1800,300,0)}
+function zombieCry(){if(!sndOn)return;try{const c=AC(),t=c.currentTime,o=c.createOscillator(),vib=c.createOscillator(),vg=c.createGain(),gn=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter();
+  o.type="sawtooth";o.frequency.setValueAtTime(230,t);o.frequency.linearRampToValueAtTime(260,t+.25);o.frequency.exponentialRampToValueAtTime(120,t+1.25);vib.frequency.value=6;vg.gain.value=7;vib.connect(vg);vg.connect(o.frequency);
+  f1.type="bandpass";f1.frequency.value=720;f1.Q.value=6;f2.type="bandpass";f2.frequency.value=1150;f2.Q.value=7;const a=c.createGain(),b2=c.createGain();a.gain.value=1;b2.gain.value=.6;
+  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.2,t+.08);gn.gain.setValueAtTime(.2,t+.7);gn.gain.linearRampToValueAtTime(0,t+1.3);
+  o.connect(f1);o.connect(f2);f1.connect(a).connect(gn);f2.connect(b2).connect(gn);gn.connect(c.destination);o.start(t);vib.start(t);o.stop(t+1.35);vib.stop(t+1.35)}catch(e){}}
 $("snd").onclick=e=>{e.stopPropagation();sndOn=!sndOn;$("snd").textContent="SOUND: "+(sndOn?"ON":"OFF");musSync()};
 $("mus").onclick=e=>{e.stopPropagation();musOn=!musOn;$("mus").textContent="MUSIC: "+(musOn?"ON":"OFF");musSync()};
 ["snd","mus"].forEach(i=>$(i).addEventListener("pointerdown",e=>e.stopPropagation()));
@@ -251,7 +279,7 @@ function stepPlayer(dt){
 function eat(x,y){
   if(x<0||x>=W)return;const v=pel[y][x];if(!v)return;pel[y][x]=0;pelLeft--;
   if(v===1){addScore(10);beep(P.chew%.2<.1?520:420,.05,"square",.03)}
-  else{addScore(50);beep(300,.35,"sawtooth",.05,700);operaPower();frT=Math.max(3,8-level*.6);combo=0;
+  else{addScore(50);beep(300,.35,"sawtooth",.05,700);operaPower();if(++powerGot===3){hand.breath=(hand.breath||0)+1;trayDraw();sfx("power3",.8)||(beep(660,.12,"square",.06,0),beep(880,.12,"square",.06,0,.12),beep(1320,.3,"square",.06,0,.24));bannerTxt="+1 BREATH";bannerT=1.6}frT=Math.max(3,8-level*.6);combo=0;
     J.forEach(j=>{if(j.mode==="chase"||j.mode==="scatter"){j.fr=true;j.reverse=true}})}
   if(pelLeft===0){setState("clear");operaClear();beep(600,.12,"square",.05,0);beep(800,.12,"square",.05,0,.14);beep(1000,.2,"square",.05,0,.28)}
 }
@@ -297,15 +325,15 @@ function die(){state="dying";stateT=0;P.alive=false;musSync();operaDie();beep(70
 
 /* ---------- trap items on the path: rosary (light) < holy water < bagua mirror (kills) ---------- */
 let traps=[],trapWait=0,flashFx=0,flashCol="#ff8a1f",sparks=[];
-let hand={},sel=null;
-function itemReset(){cut=null;hideCG();bannerT=0;traps=[];trapWait=0;flashFx=0;sparks=[];J&&J.forEach(j=>{j.stun=0;j.hold=0;j.rev=0});hand={rosary:1,water:1,mirror:1,breath:1};breathT=0;breathG=0;sel=null;trayDraw()}
+let hand={},sel=null,powerGot=0;
+function itemReset(){cut=null;hideCG();bannerT=0;traps=[];trapWait=0;flashFx=0;sparks=[];J&&J.forEach(j=>{j.stun=0;j.hold=0;j.rev=0});hand={rosary:1,water:1,mirror:1,breath:1};powerGot=0;breathT=0;breathG=0;sel=null;trayDraw()}
 const CARD={rosary:["ROSARY",3],water:["HOLY WATER",2],mirror:["BAGUA MIRROR",1]};
 function iconCanvas(k){const c=document.createElement("canvas");c.width=c.height=40;const old=g;g=c.getContext("2d");g.imageSmoothingEnabled=false;g.translate(20,20);g.scale(1.5,1.5);drawIcon(k);g=old;return c}
 function trayDraw(){const box=$("cards");if(!box)return;box.innerHTML="";let n=0;
   for(const k of ["rosary","water","mirror"]){n++;const b=document.createElement("button");b.className="c"+(hand[k]?"":" used")+(sel===k?" sel":"");
     b.append(iconCanvas(k));const nm=document.createElement("span");nm.textContent=n+" "+CARD[k][0];const q=document.createElement("b");q.textContent="x"+CARD[k][1];b.append(nm,q);
     b.onclick=()=>selCard(k);box.append(b)}
-  const bb=document.createElement("button");bb.className="c"+(hand.breath?"":" used");bb.innerHTML='<span style="font-size:20px;line-height:40px">&#128579;</span><span>4 BREATH</span><b>x1</b>';bb.onclick=useBreath;box.append(bb);const rb=$("brb");if(rb)rb.classList.toggle("used",!hand.breath)}
+  const bb=document.createElement("button");bb.className="c"+(hand.breath?"":" used");bb.innerHTML='<span style="font-size:20px;line-height:40px">&#128579;</span><span>4 BREATH</span><b>x'+hand.breath+'</b>';bb.onclick=useBreath;box.append(bb);const rb=$("brb");if(rb)rb.classList.toggle("used",!hand.breath)}
 function selCard(k){if(!hand[k])return;sel=sel===k?null:k;trayDraw();beep(700,.05,"square",.03)}
 function validTile(x,y){if(x<0||x>=W||y<0||y>=H)return false;const t=ch(x,y);if(t==="#"||t==="-"||t==="G")return false;if(y>=7&&y<=11&&x>=6&&x<=12)return false;if(DOORS.some(d=>d.x===x&&d.y===y))return false;if(traps.some(q=>q.x===x&&q.y===y))return false;if(Math.round(P.x)===x&&Math.round(P.y)===y)return false;return true}
 function placeAt(cx,cy){if(!sel||!(state==="play"||state==="ready"))return false;const r=cv.getBoundingClientRect(),x=Math.floor((cx-r.left)/r.width*W),y=Math.floor(((cy-r.top)/r.height*cv.height-OY)/T);
@@ -318,7 +346,7 @@ function burst(x,y,col){for(let i=0;i<30;i++){const a=Math.random()*6.283,v=2+Ma
 let bannerT=0,bannerTxt="";
 function announce(txt,pitch,rate){bannerTxt=txt;if(!sndOn||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.toLowerCase()),vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(vs.length)u.voice=vs.find(v=>/male|daniel|google uk english male|david|alex/i.test(v.name))||vs.find(v=>/google us english/i.test(v.name))||vs[0];u.lang="en-US";u.pitch=pitch;u.rate=rate;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 let cut=null,breathT=0,breathG=0;const BREATH_T=6;
-function useBreath(){if(state!=="play"||cut||breathT>0||!hand.breath)return;hand.breath=0;trayDraw();P.want=null;P.moving=false;
+function useBreath(){if(state!=="play"||cut||breathT>0||!hand.breath)return;hand.breath--;trayDraw();P.want=null;P.moving=false;
   if(cgOK){setTimeout(()=>announce("HOLD YOUR BREATH",.6,.9),700);showCG("breath")}
   cut={k:"breath",tr:null,hit:[],t:0,done:0,left:0,app:cgOK?2.3:1.3,dur:cgOK?2.5:1.6};whoosh(.5,.12,200,900,0)}
 function trigger(tr,hit){tr.uses--;tr.cool=1;if(tr.uses<=0){traps=traps.filter(q=>q!==tr);trapWait=11}
@@ -344,8 +372,16 @@ function itemTick(dt){if(bannerT>0)bannerT-=dt;if(flashFx>0)flashFx=Math.max(0,f
   J.forEach(j=>{if(j.stun>0)j.stun-=dt;if(j.rev>0)j.rev-=dt});
   for(const tr of traps){if(tr.cool>0){tr.cool-=dt;continue}const hit=J.filter(j=>(j.mode==="chase"||j.mode==="scatter"||j.mode==="leave"&&j.cy<8)&&!j.fr&&Math.round(j.x)===tr.x&&Math.round(j.y)===tr.y);
     if(hit.length){const grp=J.filter(j=>(j.mode==="chase"||j.mode==="scatter")&&!j.fr&&Math.hypot(j.x-tr.x,j.y-tr.y)<=1.6);trigger(tr,grp.length?grp:hit);break}}}
+let spotCd=0;
+function spotTick(dt){spotCd-=dt;const px=Math.round(P.x),py=Math.round(P.y);
+  for(const j of J){const ok=!(j.mode==="house"||j.mode==="eaten"||j.stun>0||j.fr||breathT>0||(j.mode==="leave"&&j.cy>=8));let inl=false;
+    if(ok){const gx=Math.round(j.x),gy=Math.round(j.y),dx=gx-px,dy=gy-py;
+      if((dx===0||dy===0)&&Math.abs(dx)+Math.abs(dy)<=7&&Math.abs(dx)+Math.abs(dy)>0){inl=true;const sx=Math.sign(dx),sy=Math.sign(dy);for(let x=px+sx,y=py+sy;x!==gx||y!==gy;x+=sx,y+=sy){const c=ch(x,y);if(c==="#"||c==="-"||c==="G"){inl=false;break}}}}
+    if(inl&&!j.seen&&spotCd<=0){spotCd=3.5;if(!sfx("zombie-spot",.75)){beep(1300,.14,"sawtooth",.05,-700);beep(980,.2,"sawtooth",.05,-500,.1)}}
+    j.seen=inl}}
 function update(dt){
   time+=dt;stateT+=dt;heartTick(dt);
+  if(state==="fight"||state==="fp"||state==="arch"||(state==="play"&&!cut))growlTick(dt);
   if(state==="fight"){fightTick(dt);return}
   if(state==="fp"){fpTick(dt);return}
   if(state==="arch"){archTick(dt);return}
@@ -364,6 +400,7 @@ function update(dt){
   if(breathT>0){breathT-=dt;P.moving=false;if(P.want&&breathT<BREATH_T-1.2)breathT=0;if(breathT<=0){breathT=0;breathG=1.2;P.want=null}}else{if(breathG>0)breathG-=dt;stepPlayer(dt)}if(state!=="play")return;
   itemTick(dt);
   J.forEach(j=>{if(j.stun>0&&j.mode!=="eaten")updPos(j);else stepGhost(j,dt)});
+  spotTick(dt);
   if(breathT<=0&&breathG<=0)for(const j of J){if(j.mode==="house"||j.mode==="eaten"||j.stun>0||j.mode==="leave"&&j.cy>=8)continue;
     if(Math.hypot(j.x-P.x,j.y-P.y)<.62){
       if(j.fr){j.fr=false;j.mode="eaten";combo++;const pts=200*Math.pow(2,combo-1);addScore(pts);popups.push({x:j.x,y:j.y,t:.9,s:pts});hitStop=.35;beep(800,.25,"square",.05,-450);operaGhost();break}
@@ -957,8 +994,8 @@ function fpPlayer(dt){const f=FP;f.inv=Math.max(0,f.inv-dt);f.cd=Math.max(0,f.cd
    else if(a==="mirror"){if(!f.hit&&f.at>.3){f.hit=true;f.beam=.4;f.flash=.4;f.sh=.25;gong(900,.6,.22,.3,0);cymbal(.5,.28,0);whoosh(.4,.2,2200,400,0);f.z.forEach(z=>{if(z.st!=="dead"&&Math.abs(z.x-f.px)<1.6)fpHit(z,10,1,"mirror")})}if(f.at>.85)f.act=null}}
   if(f.beam>0)f.beam-=dt;
   if(!f.act){
-   if(FK.c&&f.cd<=0&&!f.chantOn&&!f.chLock){f.chantOn=1;f.ch=0}
-   if(f.chantOn){if(FK.c){f.ch=Math.min(1,f.ch+dt/1.4);if(f.ch>=1){fpBurst(1);f.chantOn=0;f.ch=0;f.chLock=true}}else{if(f.ch>=.5)fpBurst(f.ch);else f.cd=.6;f.chantOn=0;f.ch=0}}}
+   if(FK.c&&f.cd<=0&&!f.chantOn&&!f.chLock){f.chantOn=1;f.ch=0;chantStart()}
+   if(f.chantOn){if(FK.c){f.ch=Math.min(1,f.ch+dt/1.4);if(f.ch>=1){fpBurst(1);f.chantOn=0;f.ch=0;f.chLock=true;chantStop(2.2)}}else{if(f.ch>=.5){fpBurst(f.ch);chantStop(1.5)}else{f.cd=.6;chantStop(.25)}f.chantOn=0;f.ch=0}}}
   if(!FK.c)f.chLock=false}
 function fpZombies(dt){const f=FP;const slow=f.chantOn?.5:1;
   f.z.forEach(z=>{z.flash=Math.max(0,z.flash-dt);
@@ -1253,14 +1290,13 @@ function arPose(z){const s=z.sp,p=z.p,sc=s.s;let cx=s.x,fy,clip;
   else{const ex=s.x+s.dir*45;cx=ex+s.dir*((-26+38*p)*sc);fy=s.y-2;clip=s.dir>0?[ex,0,ex+130,430]:[ex-130,0,ex,430]}
   return{cx,fy,clip,sc}}
 function arBox(z){if(z.st==="hid"||z.st==="dead"||z.st==="die"||z.p<.4)return null;const q=arPose(z),a=24*q.sc,x0=Math.max(q.cx-a,q.clip[0]),x1=Math.min(q.cx+a,q.clip[2]),y0=Math.max(q.fy-156*q.sc,q.clip[1]),y1=Math.min(q.fy,q.clip[3]);if(x1-x0<7||y1-y0<12)return null;return{x0,x1,y0,y1,head:q.fy-108*q.sc}}
-function archPress(){const f=AR;if(!f||f.phase!=="play"||f.pause||f.arrows<=0||f.cool>0||f.hold)return;f.hold=1;f.hh=0;whoosh(.5,.06,150,420,0);beep(130,.4,"sawtooth",.02,60)}
-function archRelease(){const f=AR;if(!f||!f.hold)return;f.hold=0;if(f.drawP<.3){f.drawP=0;return}arFire()}
+function archPress(){const f=AR;if(!f||f.phase!=="play"||f.pause||f.arrows<=0||f.cool>0||f.hold)return;f.hold=1;f.hh=0;bowDrawStart()}
+function archRelease(){const f=AR;if(!f||!f.hold)return;f.hold=0;if(f.drawP<.3){f.drawP=0;bowDrawStop();return}bowTwang();arFire()}
 function arFire(){const f=AR,wob=f.drawP>=1?Math.sin(f.hh*7)*Math.min(5,(f.hh-.5)*3):0,tx=228+wob,ty=250+f.aim+(1-f.drawP)*34+wob*.6,wx=f.cam+tx;f.arrows--;f.cool=.5;
   let hit=null,head=false;for(const z of f.z){const b=arBox(z);if(b&&wx>=b.x0&&wx<=b.x1&&ty>=b.y0&&ty<=b.y1){hit=z;head=ty<b.head;break}}
-  const sp={t:0,tx,ty,hit:!!hit,wx};f.shots.push(sp);whoosh(.12,.14,2600,700,0);beep(260,.18,"triangle",.06,-120);
-  f.drawP=0;
-  if(hit){hit.st="die";hit.t=0;f.kills++;f.left--;addScore(head?800:500);updHud();f.msg=head?"HEAD SHOT!":"HIT!";f.msgT=.9;setTimeout(()=>{thump(110,.9,.12,0);operaGhost()},170)}
-  else{f.miss++;f.msg="MISS";f.msgT=.8;setTimeout(()=>beep(150,.25,"sawtooth",.05,-60),200)}
+  const sp={t:0,tx,ty,hit:!!hit,wx};f.shots.push(sp);f.drawP=0;
+  if(hit){hit.st="die";hit.t=0;f.kills++;f.left--;addScore(head?800:500);updHud();f.msg=head?"HEAD SHOT!":"HIT!";f.msgT=.9;setTimeout(()=>{arrowThunk();zombieCry()},170)}
+  else{f.miss++;f.msg="MISS";f.msgT=.8;setTimeout(()=>{beep(150,.2,"sawtooth",.04,-60);whoosh(.1,.1,1200,300,0)},200)}
   f.res=.45}
 function arResolve(){const f=AR;if(f.left<=0){f.phase="win";f.wt=0;f.flash=.5;addScore(3000+f.arrows*200);updHud();operaClear();announce("Chapter three clear",.8,.9)}
   else if(f.miss>3){f.phase="lose";f.why="TOO MANY MISSES";f.l=0;operaDie()}
@@ -1375,5 +1411,5 @@ addEventListener("resize",layout);layout();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
 fsBtn();newLevel();resetActors();updHud();setState("title");requestAnimationFrame(loop);
-window.__t={startIntro,get INTRO(){return INTRO},arBox,beginGame,beginPart2,beginArch,startChapter,get AR(){return AR},get CH(){return CH},update,render,P,get breathT(){return breathT},get hand(){return hand},get J(){return J},get state(){return state},get pelLeft(){return pelLeft},get score(){return score},get lives(){return lives},startGame,setState,startFight,startPart2,fpDo,get FP(){return FP},startEnding,heroDo,get F(){return F},get END(){return END},DOORS,get cleared(){return cleared},get frT(){return frT},canP,ROWS};
+window.__t={eat,get powerGot(){return powerGot},get SBUF(){return SBUF},get spotCd(){return spotCd},get pel(){return pel},startIntro,get INTRO(){return INTRO},arBox,beginGame,beginPart2,beginArch,startChapter,get AR(){return AR},get CH(){return CH},update,render,P,get breathT(){return breathT},get hand(){return hand},get J(){return J},get state(){return state},get pelLeft(){return pelLeft},get score(){return score},get lives(){return lives},startGame,setState,startFight,startPart2,fpDo,get FP(){return FP},startEnding,heroDo,get F(){return F},get END(){return END},DOORS,get cleared(){return cleared},get frT(){return frT},canP,ROWS};
 </script></body></html>
