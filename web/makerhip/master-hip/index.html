@@ -27,6 +27,7 @@ body{background:radial-gradient(circle at 50% 30%,#2b1a4f 0,#120b26 60%,#0805120
 #back{position:fixed;left:8px;top:8px;z-index:5;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px;text-decoration:none}
 #mus{position:fixed;left:8px;bottom:44px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
 #snd{position:fixed;left:8px;bottom:8px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
+#wrap video{display:none;position:absolute;pointer-events:none;z-index:3;border-top:3px solid #ffd84a;border-bottom:3px solid #ffd84a;box-shadow:0 0 30px #000}
 #tray{display:flex;gap:6px;align-items:stretch;justify-content:center}
 #tray button{font:inherit;color:#fff;background:#2b1a4f;border:2px solid #7a5ab0;border-radius:8px;padding:4px 6px;font-size:8px;line-height:1.3}
 #tray .ctl{font-size:10px;padding:6px 10px}#tray #bstart{background:#1d6b3a;border-color:#4fe08a}#tray #bstop{background:#7a1f1f;border-color:#ff7a7a}
@@ -45,6 +46,7 @@ body{background:radial-gradient(circle at 50% 30%,#2b1a4f 0,#120b26 60%,#0805120
   <div id="hud"><span>SCORE <b id="sc">0</b></span><span>HI <b id="hi">0</b></span><span>LV <b id="lv">1</b></span><span id="lives"></span></div>
   <canvas id="cv"></canvas>
   <div id="msg"></div>
+  <video id="cg-rosary" src="cg-rosary.mp4" muted playsinline preload="auto"></video><video id="cg-water" src="cg-water.mp4" muted playsinline preload="auto"></video><video id="cg-mirror" src="cg-mirror.mp4" muted playsinline preload="auto"></video>
   <div id="tray"><button class="ctl" id="bstart">START</button><button class="ctl" id="bstop">STOP</button><span id="cards" style="display:flex;gap:6px"></span></div>
   <div class="pad"><button class="u" data-d="u">▲</button><button class="l" data-d="l">◀</button><button class="r" data-d="r">▶</button><button class="d" data-d="d">▼</button></div>
 </div>
@@ -113,7 +115,7 @@ function newLevel(){itemReset();
   pel=[];pelLeft=0;
   for(let y=0;y<H;y++){pel.push([]);for(let x=0;x<W;x++){const c=ch(x,y);const v=c==="."?1:c==="o"?2:0;pel[y].push(v);if(v)pelLeft++}}
 }
-function resetActors(){cut=null;
+function resetActors(){cut=null;hideCG();
   Object.assign(P,mk(9,15),{want:null,dir:LEFT,alive:true,chew:0,dieT:0});
   const hop=Math.max(.17,.26-.012*(level-1));
   const defs=[[9,7,"scatter",0],[8,9,"house",2.5],[9,9,"house",6],[10,9,"house",10]];
@@ -132,7 +134,7 @@ $("fs").addEventListener("pointerdown",e=>{e.stopPropagation()});
 $("fs").onclick=e=>{e.stopPropagation();goFull()};
 ["fullscreenchange","webkitfullscreenchange"].forEach(ev=>document.addEventListener(ev,fsBtn));
 function startGame(){goFull();score=0;lives=3;level=1;extra=false;newLevel();resetActors();setState("ready");updHud();operaStart()}
-function setState(s){state=s;stateT=0;musSync();
+function setState(s){state=s;stateT=0;musSync();if(cut&&cgActive){try{if(s==="paused")cgActive.pause();else if(s==="play"){const q=cgActive.play();if(q&&q.catch)q.catch(()=>{})}}catch(e){}}
   if(s==="title")msg.innerHTML='<span class="t">MASTER HIP</span>\nRUN FROM THE BITING ZOMBIES\n\n<span class="s">TAP / PRESS ANY KEY TO START\nARROWS · WASD · SWIPE</span>';
   else if(s==="ready")msg.innerHTML='<span class="t">READY!</span>';
   else if(s==="gameover")msg.innerHTML='<span class="t">GAME OVER</span>\nSCORE '+score+'\n\n<span class="s">TAP TO PLAY AGAIN</span>';
@@ -242,7 +244,7 @@ function die(){state="dying";stateT=0;P.alive=false;musSync();operaDie();beep(70
 /* ---------- trap items on the path: rosary (light) < holy water < bagua mirror (kills) ---------- */
 let traps=[],trapWait=0,flashFx=0,flashCol="#ff8a1f",sparks=[];
 let hand={},sel=null;
-function itemReset(){cut=null;bannerT=0;traps=[];trapWait=0;flashFx=0;sparks=[];J&&J.forEach(j=>{j.stun=0;j.hold=0;j.rev=0});hand={rosary:1,water:1,mirror:1};sel=null;trayDraw()}
+function itemReset(){cut=null;hideCG();bannerT=0;traps=[];trapWait=0;flashFx=0;sparks=[];J&&J.forEach(j=>{j.stun=0;j.hold=0;j.rev=0});hand={rosary:1,water:1,mirror:1};sel=null;trayDraw()}
 const CARD={rosary:["ROSARY",3],water:["HOLY WATER",2],mirror:["BAGUA MIRROR",1]};
 function iconCanvas(k){const c=document.createElement("canvas");c.width=c.height=40;const old=g;g=c.getContext("2d");g.imageSmoothingEnabled=false;g.translate(20,20);g.scale(1.5,1.5);drawIcon(k);g=old;return c}
 function trayDraw(){const box=$("cards");if(!box)return;box.innerHTML="";let n=0;
@@ -262,9 +264,15 @@ let bannerT=0,bannerTxt="";
 function announce(txt,pitch,rate){bannerTxt=txt;if(!sndOn||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.toLowerCase()),vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(vs.length)u.voice=vs.find(v=>/male|daniel|google uk english male|david|alex/i.test(v.name))||vs.find(v=>/google us english/i.test(v.name))||vs[0];u.lang="en-US";u.pitch=pitch;u.rate=rate;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 let cut=null;
 function trigger(tr,hit){tr.uses--;tr.cool=1;if(tr.uses<=0){traps=traps.filter(q=>q!==tr);trapWait=11}
-  const k=tr.k;announce(k==="rosary"?"ROSARY!":k==="water"?"HOLY WATER!":"BAGUA MIRROR!",k==="mirror"?.5:k==="water"?.7:.9,k==="mirror"?.95:1.1);
-  cut={k,tr,hit,t:0,done:0,left:tr.uses};whoosh(.7,.22,300,2800,0);gong(k==="mirror"?90:k==="water"?200:420,.8,.16,.2,0)}
-function cutTick(dt){cut.t+=dt;if(!cut.done&&cut.t>=.85){cut.done=1;applyTrap(cut.k,cut.tr,cut.hit)}if(cut.t>=1.45)cut=null}
+  const k=tr.k,say=()=>announce(k==="rosary"?"ROSARY!":k==="water"?"HOLY WATER!":"BAGUA MIRROR!",k==="mirror"?.5:k==="water"?.7:.9,k==="mirror"?.95:1.1);
+  if(cgOK){setTimeout(say,950);showCG(k)}else say();
+  cut={k,tr,hit,t:0,done:0,left:tr.uses,app:cgOK?2.3:.85,dur:cgOK?2.5:1.45};whoosh(.7,.22,300,2800,0);gong(k==="mirror"?90:k==="water"?200:420,.8,.16,.2,0)}
+/* 3D CG clips (rendered with Three.js): what hits the zombie and how it reacts */
+const CGK=["rosary","water","mirror"];let cgOK=false,cgActive=null,cgReady=0;
+CGK.forEach(k=>{const v=$("cg-"+k);v.addEventListener("canplaythrough",()=>{if(!v._r){v._r=1;if(++cgReady===3)cgOK=true}});v.addEventListener("error",()=>{cgOK=false});v.load()});
+function showCG(k){const v=$("cg-"+k),r=cv.getBoundingClientRect(),w=$("wrap").getBoundingClientRect(),h=r.width*9/16;v.style.width=r.width+"px";v.style.height=h+"px";v.style.left=(r.left-w.left)+"px";v.style.top=(r.top-w.top+(r.height-h)/2)+"px";v.style.display="block";try{v.currentTime=0;const q=v.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}cgActive=v}
+function hideCG(){CGK.forEach(k=>{const v=$("cg-"+k);v.style.display="none";try{v.pause()}catch(e){}});cgActive=null}
+function cutTick(dt){cut.t+=dt;if(!cut.done&&cut.t>=cut.app){cut.done=1;applyTrap(cut.k,cut.tr,cut.hit)}if(cut.t>=cut.dur){hideCG();cut=null}}
 function applyTrap(k,tr,hit){
   if(k==="rosary"){flashFx=.5;flashCol="#ffb84a";burst(tr.x,tr.y,["#ffcf8a","#d88a3a","#fff3c0"]);whoosh(.5,.3,900,3000,0);gong(760,.4,.22,.45,0);gong(900,.4,.2,.45,.14);cymbal(.3,.25,0);
     hit.forEach(j=>{j.stun=1.4;j.hold=6;j.reverse=true})}
@@ -412,7 +420,7 @@ function render(){
   if(flashFx>0){const k=flashFx/(flashCol==="#ff5a1f"?1:.7),gr=g.createRadialGradient(cv.width/2,cv.height/2,10,cv.width/2,cv.height/2,cv.width*.8);gr.addColorStop(0,"rgba(255,255,255,"+Math.min(.9,k)+")");gr.addColorStop(.35,flashCol);gr.addColorStop(1,"rgba(0,0,0,0)");g.save();g.globalAlpha=Math.min(.85,k);g.fillStyle=gr;g.fillRect(0,0,cv.width,cv.height);g.restore()}
   if(bannerT>0){const k=Math.min(1,(1.4-bannerT)*8),sc=1+(1-k)*.6;g.save();g.translate(cv.width/2,cv.height*.42);g.scale(sc,sc);g.globalAlpha=Math.min(1,bannerT*3);g.font="16px 'Press Start 2P',monospace";g.textAlign="center";g.lineWidth=5;g.strokeStyle="#1a0808";g.strokeText(bannerTxt,0,0);g.fillStyle=bannerTxt[0]==="B"?"#ffd84a":bannerTxt[0]==="H"?"#9fe6ff":"#ffcf8a";g.fillText(bannerTxt,0,0);g.restore()}
   if(state==="clear"&&Math.floor(stateT*6)%2===0){g.fillStyle="#fff4";g.fillRect(0,0,cv.width,cv.height)}
-  if(cut)cutDraw();
+  if(cut){if(cgOK){g.fillStyle="rgba(0,0,0,.78)";g.fillRect(0,0,cv.width,cv.height)}else cutDraw()}
   if(state==="title"){g.fillStyle="#0009";g.fillRect(0,0,cv.width,cv.height)}
 }
 
