@@ -68,6 +68,10 @@
   .card a:hover { background: var(--orange2); }
   .card a.cover, .card a.cover:hover { display: block; align-self: center; width: 100%; max-width: 240px; padding: 0; background: none; box-shadow: none; }
   .card a.cover img { display: block; width: 100%; height: auto; box-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
+  .card .trailer { position: relative; width: 100%; }
+  .card .trailer video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; box-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
+  .card .trailer button { position: absolute; right: 8px; bottom: 8px; font-family: "Press Start 2P", monospace; font-size: 9px; color: var(--ink); background: var(--orange); border: 0; padding: 8px 8px 6px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+  :lang(th) .card .trailer button { font-family: "Kanit", sans-serif; font-size: 14px; font-weight: 600; }
   .card a.hub { background: #2dd4bf; }
   .card a.hub:hover { background: #7ff0dc; }
   .card span.soon { background: #d9cfc0; color: #6b5f50; }
@@ -171,7 +175,10 @@
         <div class="note"><span data-th="ติดตั้งผ่าน Chrome ด้วยสาย USB-C" data-en="Installs from Chrome over USB-C"></span></div>
       </article>
       <article class="card">
-        <a class="cover" href="master-hip/" aria-label="Master Hip: Run From the Biting Zombies"><img src="master-hip/cover.jpg" alt="Poster of Master Hip: Run From the Biting Zombies" width="400" height="600" loading="lazy"></a>
+        <div class="trailer">
+          <video id="mhv" src="master-hip/trailer.mp4" poster="master-hip/cover.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Master Hip trailer"></video>
+          <button type="button" id="mhs"></button>
+        </div>>
         <h2>MASTER HIP <span class="beta">NEW</span></h2>
         <p data-th="เกมเขาวงกตวิ่งหนีผีดิบกระโดด: เก็บโน้ต กินลูกไฟเพื่อพลิกเกม ฟรี เล่นบนเบราว์เซอร์ได้ทั้งมือถือ แท็บเล็ต และคอม" data-en="A maze chase game: Master Hip runs from the biting hopping zombies. Eat the music notes, grab the fire to turn the tables. Free, plays in the browser on phone, tablet and PC."></p>
         <a href="master-hip/" data-th="เล่นเลย" data-en="PLAY NOW"></a>
@@ -189,6 +196,16 @@
   <footer>© Maker Hip by Hippie Maker · FM-1 firmware: built on Felucca (GPL-3.0)</footer>
 </div>
 
+<script>
+(function () {
+  var v = document.getElementById("mhv"), b = document.getElementById("mhs"); if (!v || !b) return;
+  function lab() { var th = document.documentElement.lang === "th"; b.textContent = v.muted ? (th ? "เปิดเสียง" : "SOUND ON") : (th ? "ปิดเสียง" : "SOUND OFF"); }
+  b.addEventListener("click", function () { v.muted = !v.muted; if (v.paused) v.play().catch(function () {}); lab(); });
+  new MutationObserver(lab).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { e[0].isIntersecting ? v.play().catch(function () {}) : v.pause(); }, { threshold: 0.25 }).observe(v);
+  lab();
+})();
+</script>
 <script src="scene.js"></script>
 <script>
 "use strict";
