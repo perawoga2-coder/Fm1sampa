@@ -6,6 +6,8 @@
 <style>
 :root{--ink:#f6e7ff;--gold:#ffd86b;--pink:#ff5ca8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+button,canvas,#wrap{touch-action:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0818;color:var(--ink);font-family:"Press Start 2P",ui-monospace,monospace;touch-action:none;user-select:none}
 body{background:radial-gradient(circle at 50% 30%,#2b1a4f 0,#120b26 60%,#08051200 100%),#0b0818}
 #stars{position:fixed;inset:0;background-image:radial-gradient(1px 1px at 12% 20%,#fff8,transparent),radial-gradient(1px 1px at 80% 12%,#fff8,transparent),radial-gradient(1.5px 1.5px at 35% 70%,#fff6,transparent),radial-gradient(1px 1px at 65% 55%,#fff7,transparent),radial-gradient(1px 1px at 92% 80%,#fff6,transparent),radial-gradient(1px 1px at 8% 90%,#fff6,transparent);pointer-events:none}
@@ -1122,6 +1124,7 @@ function layout(){
   cv.style.width=w+"px";cv.style.height=Math.round(w*cv.height/cv.width)+"px";$("hud").style.width=w+"px";$("tray").style.width=w+"px";$("fbar").style.width=document.body.classList.contains("fside")?"0px":w+"px";
   $("hud").style.fontSize=Math.max(7,Math.min(11,w/40))+"px";
 }
+["contextmenu","selectstart","dragstart"].forEach(ev=>addEventListener(ev,e=>e.preventDefault(),{capture:true}));
 addEventListener("resize",layout);layout();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
