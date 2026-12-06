@@ -25,11 +25,13 @@ body{background:radial-gradient(circle at 50% 30%,#2b1a4f 0,#120b26 60%,#0805120
 #fs{position:fixed;right:8px;top:8px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
 #fs[hidden]{display:none}
 #back{position:fixed;left:8px;top:8px;z-index:5;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px;text-decoration:none}
+#mus{position:fixed;left:8px;bottom:44px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
 #snd{position:fixed;left:8px;bottom:8px;z-index:5;font:inherit;font-size:9px;color:#bfa8e8;background:#1a1030;border:2px solid #4b3470;border-radius:6px;padding:6px 8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="stars"></div>
 <button id="snd">SOUND: ON</button>
+<button id="mus">MUSIC: ON</button>
 <button id="fs" hidden>FULLSCREEN</button>
 <a id="back" href="../">&#9664; MAKER HIP</a>
 <div id="wrap">
@@ -121,8 +123,8 @@ function fsBtn(){$("fs").hidden=!reqFS||inFS();layout()}
 $("fs").addEventListener("pointerdown",e=>{e.stopPropagation()});
 $("fs").onclick=e=>{e.stopPropagation();goFull()};
 ["fullscreenchange","webkitfullscreenchange"].forEach(ev=>document.addEventListener(ev,fsBtn));
-function startGame(){goFull();score=0;lives=3;level=1;extra=false;newLevel();resetActors();setState("ready");updHud()}
-function setState(s){state=s;stateT=0;
+function startGame(){goFull();score=0;lives=3;level=1;extra=false;newLevel();resetActors();setState("ready");updHud();operaStart()}
+function setState(s){state=s;stateT=0;musSync();
   if(s==="title")msg.innerHTML='<span class="t">MASTER HIP</span>\nRUN FROM THE BITING ZOMBIES\n\n<span class="s">TAP / PRESS ANY KEY TO START\nARROWS · WASD · SWIPE</span>';
   else if(s==="ready")msg.innerHTML='<span class="t">READY!</span>';
   else if(s==="gameover")msg.innerHTML='<span class="t">GAME OVER</span>\nSCORE '+score+'\n\n<span class="s">TAP TO PLAY AGAIN</span>';
@@ -135,9 +137,30 @@ function updHud(){$("sc").textContent=score;$("hi").textContent=hi;$("lv").textC
 function addScore(n){const before=score;score+=n;if(score>hi){hi=score;try{localStorage.setItem("mh_jz_hi",hi)}catch(e){}}if(!extra&&before<10000&&score>=10000){extra=true;lives++;beep(900,.25,"square",.05,600)}updHud()}
 
 /* ---------- audio ---------- */
-let ac=null,sndOn=true;
-function beep(f,d,type="square",v=.04,slide=0,delay=0){if(!sndOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(30,f+slide),t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
-$("snd").onclick=e=>{e.stopPropagation();sndOn=!sndOn;$("snd").textContent="SOUND: "+(sndOn?"ON":"OFF")};
+let ac=null,sndOn=true,musOn=true;
+function AC(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac}
+function beep(f,d,type="square",v=.04,slide=0,delay=0){if(!sndOn)return;try{const c=AC(),o=c.createOscillator(),gn=c.createGain(),t=c.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(30,f+slide),t+d);gn.gain.setValueAtTime(v*2,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(c.destination);o.start(t);o.stop(t+d)}catch(e){}}
+/* music: the Maker Hip track, looped, 15% */
+const mus=new Audio("music.mp3");mus.loop=true;mus.volume=.15;mus.preload="auto";
+function musSync(){const want=sndOn&&musOn&&(state==="ready"||state==="play"||state==="dying"||state==="clear");try{if(want){const p=mus.play();if(p&&p.catch)p.catch(()=>{})}else mus.pause()}catch(e){}}
+/* heartbeat: lub-dub, resting rate ~68 bpm, up to ~120 when a zombie is close */
+function thump(f,vol,dur,delay){if(!sndOn)return;try{const c=AC(),t=c.currentTime+delay,mk=(fr,ty,v,d)=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(fr*1.6,t);o.frequency.exponentialRampToValueAtTime(fr,t+.05);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)};mk(f,"sine",vol,dur);mk(f*2,"triangle",vol*.55,dur*.7)}catch(e){}}
+function heartbeat(bpm){const k=60/bpm;thump(62,.9,.22,0);thump(78,.62,.18,Math.min(.34,k*.4))}
+let hbT=0;
+function heartTick(dt){if(state!=="play"||!sndOn){hbT=0;return}hbT-=dt;if(hbT>0)return;let dm=99;J.forEach(j=>{if((j.mode==="chase"||j.mode==="scatter")&&!j.fr)dm=Math.min(dm,Math.hypot(j.x-P.x,j.y-P.y))});const dg=frT>0?0:Math.max(0,Math.min(1,1-dm/11)),bpm=68+52*dg;heartbeat(bpm);hbT=60/bpm}
+/* Chinese opera percussion + falsetto, synthesised */
+function gong(f,d,vol,bend,delay,ratios){if(!sndOn)return;try{const c=AC(),t=c.currentTime+delay;(ratios||[1,1.52,2.31,3.1]).forEach((r,i)=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.setValueAtTime(f*r*(1-bend*.5),t);o.frequency.exponentialRampToValueAtTime(Math.max(40,f*r*(1+bend)),t+d*.6);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol/(1+i*.6),t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d/(1+i*.4));o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)})}catch(e){}}
+function cymbal(d,vol,delay){if(!sndOn)return;try{const c=AC(),t=c.currentTime+delay,n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type="bandpass";f.frequency.value=6500;f.Q.value=.7;g.gain.value=vol;s.connect(f).connect(g).connect(c.destination);s.start(t)}catch(e){}}
+function voice(f0,f1,d,vol,delay){if(!sndOn)return;try{const c=AC(),t=c.currentTime+delay,o=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),g=c.createGain(),b1=c.createBiquadFilter(),b2=c.createBiquadFilter();o.type="sawtooth";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d*.7);lfo.frequency.value=6;lg.gain.value=f1*.025;lfo.connect(lg).connect(o.frequency);b1.type="bandpass";b2.type="bandpass";b1.Q.value=5;b2.Q.value=6;b1.frequency.setValueAtTime(320,t);b1.frequency.linearRampToValueAtTime(800,t+d*.5);b2.frequency.setValueAtTime(2300,t);b2.frequency.linearRampToValueAtTime(1250,t+d*.5);const m=c.createGain();m.gain.value=1;o.connect(b1);o.connect(b2);b1.connect(g);b2.connect(g);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.06);g.gain.setValueAtTime(vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(c.destination);o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05)}catch(e){}}
+const BIG=[1,1.37,1.9,2.6,3.4];
+function operaStart(){gong(620,.5,.2,.35,0);gong(700,.5,.2,.35,.22);gong(780,.5,.2,.35,.44);gong(120,1.8,.35,-.05,.7,BIG);cymbal(.5,.3,.7);voice(500,900,.8,.1,.95)}
+function operaPower(){gong(130,1.2,.3,-.04,0,BIG);cymbal(.4,.28,0);gong(720,.35,.18,.4,.25);voice(560,980,.6,.09,.3)}
+function operaGhost(){gong(760,.4,.22,.45,0);cymbal(.25,.22,.02);gong(900,.35,.18,.4,.14)}
+function operaDie(){gong(110,2.2,.38,-.12,0,BIG);cymbal(.8,.25,0);voice(900,300,1.1,.1,.15)}
+function operaClear(){[0,.14,.28,.42].forEach((d,i)=>gong(640+i*60,.3,.18,.4,d));gong(130,1.8,.32,-.03,.6,BIG);cymbal(.6,.28,.6);voice(520,1000,.9,.1,.75)}
+$("snd").onclick=e=>{e.stopPropagation();sndOn=!sndOn;$("snd").textContent="SOUND: "+(sndOn?"ON":"OFF");musSync()};
+$("mus").onclick=e=>{e.stopPropagation();musOn=!musOn;$("mus").textContent="MUSIC: "+(musOn?"ON":"OFF");musSync()};
+["snd","mus"].forEach(i=>$(i).addEventListener("pointerdown",e=>e.stopPropagation()));
 
 /* ---------- movement ---------- */
 function canP(x,y){if(y===TUN&&(x<0||x>=W))return true;const c=ch(x,y);return c!=="#"&&c!=="-"&&c!=="G"}
@@ -164,9 +187,9 @@ function stepPlayer(dt){
 function eat(x,y){
   if(x<0||x>=W)return;const v=pel[y][x];if(!v)return;pel[y][x]=0;pelLeft--;
   if(v===1){addScore(10);beep(P.chew%.2<.1?520:420,.05,"square",.03)}
-  else{addScore(50);beep(300,.35,"sawtooth",.05,700);frT=Math.max(3,8-level*.6);combo=0;
+  else{addScore(50);beep(300,.35,"sawtooth",.05,700);operaPower();frT=Math.max(3,8-level*.6);combo=0;
     J.forEach(j=>{if(j.mode==="chase"||j.mode==="scatter"){j.fr=true;j.reverse=true}})}
-  if(pelLeft===0){setState("clear");beep(600,.12,"square",.05,0);beep(800,.12,"square",.05,0,.14);beep(1000,.2,"square",.05,0,.28)}
+  if(pelLeft===0){setState("clear");operaClear();beep(600,.12,"square",.05,0);beep(800,.12,"square",.05,0,.14);beep(1000,.2,"square",.05,0,.28)}
 }
 function target(j){
   const px=Math.round(P.x),py=Math.round(P.y),pd=P.dir||LEFT;
@@ -206,10 +229,10 @@ function stepGhost(j,dt){
     if(j.cy===9&&j.cx===9&&j.mode==="leave"&&false){}}
   updPos(j);
 }
-function die(){state="dying";stateT=0;P.alive=false;beep(700,1.1,"sawtooth",.05,-650);msg.classList.add("hide")}
+function die(){state="dying";stateT=0;P.alive=false;musSync();operaDie();beep(700,1.1,"sawtooth",.05,-650);msg.classList.add("hide")}
 
 function update(dt){
-  time+=dt;stateT+=dt;
+  time+=dt;stateT+=dt;heartTick(dt);
   if(state==="ready"){if(stateT>1.8)setState("play");return}
   if(state==="clear"){flashT+=dt;if(stateT>2){level++;newLevel();resetActors();setState("ready");updHud()}return}
   if(state==="dying"){if(stateT>1.6){lives--;updHud();if(lives<=0){setState("gameover")}else{resetActors();setState("ready")}}return}
@@ -222,7 +245,7 @@ function update(dt){
   J.forEach(j=>stepGhost(j,dt));
   for(const j of J){if(j.mode==="house"||j.mode==="eaten"||j.mode==="leave"&&j.cy>=8)continue;
     if(Math.hypot(j.x-P.x,j.y-P.y)<.62){
-      if(j.fr){j.fr=false;j.mode="eaten";combo++;const pts=200*Math.pow(2,combo-1);addScore(pts);popups.push({x:j.x,y:j.y,t:.9,s:pts});hitStop=.35;beep(800,.25,"square",.05,-450);break}
+      if(j.fr){j.fr=false;j.mode="eaten";combo++;const pts=200*Math.pow(2,combo-1);addScore(pts);popups.push({x:j.x,y:j.y,t:.9,s:pts});hitStop=.35;beep(800,.25,"square",.05,-450);operaGhost();break}
       else{die();break}}}
   popups.forEach(p=>p.t-=dt);popups=popups.filter(p=>p.t>0);
 }
@@ -299,7 +322,7 @@ const KEY={ArrowUp:UP,w:UP,W:UP,ArrowLeft:LEFT,a:LEFT,A:LEFT,ArrowDown:DOWN,s:DO
 function poke(){if(state==="title"||state==="gameover")startGame();else if(state==="paused")setState("play")}
 addEventListener("keydown",e=>{const d=KEY[e.key];if(d){e.preventDefault();P.want=d;poke()}
   else if(e.key==="p"||e.key==="P"){if(state==="play")setState("paused");else if(state==="paused")setState("play")}
-  else if(e.key==="m"||e.key==="M")$("snd").click();else if(e.key===" "||e.key==="Enter")poke()});
+  else if(e.key==="m"||e.key==="M")$("mus").click();else if(e.key==="n"||e.key==="N")$("snd").click();else if(e.key===" "||e.key==="Enter")poke()});
 let sx=0,sy=0,sdown=false;
 cv.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY;sdown=true;poke()});
 addEventListener("pointermove",e=>{if(!sdown)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>22){P.want=Math.abs(dx)>Math.abs(dy)?(dx>0?RIGHT:LEFT):(dy>0?DOWN:UP);sx=e.clientX;sy=e.clientY}});
