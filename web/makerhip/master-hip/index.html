@@ -35,16 +35,27 @@ body{background:radial-gradient(circle at 50% 30%,#2b1a4f 0,#120b26 60%,#0805120
 #tray .c b{font-size:12px;color:#ffd84a;font-weight:400}
 #tray .c.sel{border-color:#ffd84a;box-shadow:0 0 14px #ffd84a;background:#4a2a7a}
 #tray .c.used{opacity:.28;pointer-events:none}
-#fbar{display:none;flex-direction:column;gap:5px}
-body.fighting #fbar{display:flex}body.fighting #tray,body.fighting .pad{display:none!important}
-#fbar .r1{display:flex;gap:14px;height:76px}#fbar .dp,#fbar .ab{flex:1;display:flex;gap:6px}#fbar .r2{display:flex;gap:5px;height:36px}
-#fbar button{flex:1;font:inherit;color:#fff;background:#2b1a4f;border:2px solid #7a5ab0;border-radius:12px;padding:0 2px;font-size:8px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;touch-action:none}
-#fbar .r2 button{border-radius:8px}
-#fbar button b{font-size:20px;font-weight:400}#fbar button small{font-size:6px;opacity:.85}
-#fbar .mv{font-size:26px;background:#1d3a6b;border-color:#6a9aff}#fbar .atk{background:#6b1d3a;border-color:#ff7aa8}#fbar .jp{background:#1d5a3a;border-color:#4fe08a}#fbar .itm{background:#4a3a10;border-color:#ffd84a}
-#fbar button.on,#fbar button:active{background:#6a3aa8;border-color:#ffd84a;transform:scale(.96)}
+:root{--b:46px}#fbar{display:none}
+body.fighting #fbar{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}body.fighting #tray,body.fighting .pad{display:none!important}
+#fbar button{font:inherit;color:#fff;background:#2b1a4f;border:2px solid #7a5ab0;border-radius:12px;padding:0 2px;font-size:8px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;touch-action:none}
+#fbar button b{font-size:calc(var(--b)*.4);font-weight:400}#fbar button small{font-size:6px;opacity:.85}
+#fbar .dpad{display:grid;grid-template-columns:repeat(3,var(--b));grid-template-rows:repeat(3,var(--b));gap:3px}
+#fbar .dpad .mid{border-radius:50%;background:#1a1030;opacity:.6}
+#fbar .mv{font-size:calc(var(--b)*.45);background:#1d3a6b;border-color:#6a9aff;border-radius:10px}
+#fbar .rcl{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#fbar .its,#fbar .sp{display:flex;gap:5px}
+#fbar .its button{width:calc(var(--b)*1.05);height:32px;font-size:7px}#fbar .sp button{width:calc(var(--b)*1.6);height:28px}
+#fbar .abc{display:grid;grid-template-columns:repeat(3,var(--b));grid-template-rows:var(--b);gap:6px}
+#fbar .abc button{border-radius:50%}
+#fbar .atk{background:#6b1d3a;border-color:#ff7aa8}#fbar .jp{background:#1d5a3a;border-color:#4fe08a}#fbar .itm{background:#4a3a10;border-color:#ffd84a}
+#fbar button.on,#fbar button:active{background:#6a3aa8;border-color:#ffd84a;transform:scale(.95)}
 #fbar button.used{opacity:.3}
 #fb-stop{background:#7a1f1f;border-color:#ff7a7a}#fb-start{background:#1d6b3a;border-color:#4fe08a}
+body.fside #fbar{display:block;width:0;height:0}
+body.fside .dpad{position:fixed;left:var(--lx);bottom:var(--by)}
+body.fside .rcl{position:fixed;right:var(--lx);bottom:var(--by)}
+body.fside .abc{grid-template-rows:repeat(2,var(--b))}
+body.fside #fb-jump{grid-column:2;grid-row:1}body.fside #fb-punch{grid-column:1;grid-row:2}body.fside #fb-kick{grid-column:3;grid-row:2}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="stars"></div>
@@ -58,7 +69,7 @@ body.fighting #fbar{display:flex}body.fighting #tray,body.fighting .pad{display:
   <div id="msg"></div>
   <video id="cg-rosary" src="cg-rosary.mp4" muted playsinline preload="auto"></video><video id="cg-water" src="cg-water.mp4" muted playsinline preload="auto"></video><video id="cg-mirror" src="cg-mirror.mp4" muted playsinline preload="auto"></video>
   <div id="tray"><button class="ctl" id="bstart">START</button><button class="ctl" id="bstop">STOP</button><span id="cards" style="display:flex;gap:6px"></span></div>
-  <div id="fbar"><div class="r1"><div class="dp"><button class="mv" id="fb-l">&#9664;</button><button class="mv" id="fb-d">&#9660;<small>CROUCH</small></button><button class="mv" id="fb-r">&#9654;</button></div><div class="ab"><button class="atk" id="fb-punch"><b>A</b><small>PUNCH</small></button><button class="atk" id="fb-kick"><b>B</b><small>KICK</small></button><button class="atk jp" id="fb-jump"><b>C</b><small>JUMP</small></button></div></div><div class="r2"><button class="itm" id="fb-paper">PAPER x3</button><button class="itm" id="fb-water">WATER x2</button><button class="itm" id="fb-mirror">MIRROR x1</button><button id="fb-stop">STOP</button><button id="fb-start">START</button></div></div>
+  <div id="fbar"><div class="dpad"><span></span><button class="mv" id="fb-u">&#9650;</button><span></span><button class="mv" id="fb-l">&#9664;</button><span class="mid"></span><button class="mv" id="fb-r">&#9654;</button><span></span><button class="mv" id="fb-d">&#9660;</button><span></span></div><div class="rcl"><div class="its"><button class="itm" id="fb-paper">PAPER x3</button><button class="itm" id="fb-water">WATER x2</button><button class="itm" id="fb-mirror">MIRROR x1</button></div><div class="sp"><button id="fb-stop">STOP</button><button id="fb-start">START</button></div><div class="abc"><button class="atk" id="fb-punch"><b>A</b><small>PUNCH</small></button><button class="atk" id="fb-kick"><b>B</b><small>KICK</small></button><button class="atk jp" id="fb-jump"><b>C</b><small>JUMP</small></button></div></div></div>
   <div class="pad"><button class="u" data-d="u">▲</button><button class="l" data-d="l">◀</button><button class="r" data-d="r">▶</button><button class="d" data-d="d">▼</button></div>
 </div>
 <script>
@@ -869,7 +880,7 @@ function fightKey(e,down){const k=e.key;let used=true;
   if(used)e.preventDefault()}
 (function(){
  [["fb-l","l"],["fb-r","r"],["fb-d","d"]].forEach(([id,k])=>{const b=$(id),on=e=>{e.preventDefault();FK[k]=1;b.classList.add("on")},off=()=>{FK[k]=0;b.classList.remove("on")};b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointercancel",off);b.addEventListener("pointerleave",off)});
- [["fb-jump","jump"],["fb-punch","punch"],["fb-kick","kick"],["fb-paper","paper"],["fb-water","water"],["fb-mirror","mirror"]].forEach(([id,a])=>$(id).addEventListener("pointerdown",e=>{e.preventDefault();heroDo(a)}));
+ [["fb-u","jump"],["fb-jump","jump"],["fb-punch","punch"],["fb-kick","kick"],["fb-paper","paper"],["fb-water","water"],["fb-mirror","mirror"]].forEach(([id,a])=>$(id).addEventListener("pointerdown",e=>{e.preventDefault();heroDo(a)}));
  $("fb-stop").onclick=()=>{if(F&&F.phase==="fight")F.pause=true};$("fb-start").onclick=()=>{if(F)F.pause=false};
 })();
 
@@ -895,9 +906,12 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="p
 /* ---------- layout + loop ---------- */
 function layout(){
   const coarse=matchMedia("(pointer:coarse)").matches,portrait=innerHeight>innerWidth;
-  const fgt=document.body.classList.contains("fighting"),reserve=50+(fgt?130:78)+(!fgt&&coarse&&portrait?170:0);
+  const fgt=document.body.classList.contains("fighting"),wFull=Math.min(innerWidth-16,(innerHeight-66)*cv.width/cv.height),spc=(innerWidth-wFull)/2,side=fgt&&innerWidth>innerHeight&&spc>=170;
+  document.body.classList.toggle("fside",side);const bsz=side?Math.max(54,Math.min(86,Math.floor((spc-34)/3))):46;
+  document.documentElement.style.setProperty("--b",bsz+"px");document.documentElement.style.setProperty("--lx",Math.max(8,Math.floor((spc-(3*bsz+12))/2))+"px");document.documentElement.style.setProperty("--by",Math.max(14,Math.floor(innerHeight*.1))+"px");
+  const reserve=50+(fgt?(side?0:158):78)+(!fgt&&coarse&&portrait?170:0);
   const hh=innerHeight-reserve-16,ww=innerWidth-16;let w=Math.min(ww,hh*cv.width/cv.height);w=Math.max(160,Math.floor(w));
-  cv.style.width=w+"px";cv.style.height=Math.round(w*cv.height/cv.width)+"px";$("hud").style.width=w+"px";$("tray").style.width=w+"px";$("fbar").style.width=w+"px";
+  cv.style.width=w+"px";cv.style.height=Math.round(w*cv.height/cv.width)+"px";$("hud").style.width=w+"px";$("tray").style.width=w+"px";$("fbar").style.width=document.body.classList.contains("fside")?"0px":w+"px";
   $("hud").style.fontSize=Math.max(7,Math.min(11,w/40))+"px";
 }
 addEventListener("resize",layout);layout();
