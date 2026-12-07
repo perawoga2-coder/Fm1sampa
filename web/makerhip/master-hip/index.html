@@ -196,7 +196,7 @@ $("fs").onclick=e=>{e.stopPropagation();goFull()};
 function startGame(){startChapter(1,startIntro)}
 function beginGame(){goFull();cleared=[false,false,false,false];F=null;END=null;FP=null;ctlLabels("fight");score=0;lives=3;level=1;extra=false;newLevel();resetActors();setState("ready");updHud();operaStart()}
 function setState(s){state=s;stateT=0;document.body.classList.toggle("fighting",s==="fight"||s==="fp"||s==="arch"||s==="dance");document.body.classList.toggle("dancing",s==="dance");if(s!=="dance")try{dmus&&dmus.pause()}catch(e){};layout();musSync();if(cut&&cgActive){try{if(s==="paused")cgActive.pause();else if(s==="play"){const q=cgActive.play();if(q&&q.catch)q.catch(()=>{})}}catch(e){}}
-  if(s==="title")msg.innerHTML='<span class="t">MASTER HIP</span>\nRUN FROM THE BITING ZOMBIES\n\n<span class="s">TAP / PRESS ANY KEY TO START\nARROWS · WASD · SWIPE</span>';
+  if(s==="title")msg.innerHTML='<span class="t">MASTER HIP</span>\nRUN FROM THE BITING ZOMBIES\n\n<span class="s">TAP / PRESS ANY KEY TO START\nARROWS · WASD · SWIPE\n\nHAVE A CODE? PRESS THE CODE BUTTON BELOW</span>';
   else if(s==="ready")msg.innerHTML='<span class="t">READY!</span>';
   else if(s==="gameover")msg.innerHTML='<span class="t">GAME OVER</span>\nSCORE '+score+'\n\n<span class="s">TAP TO PLAY AGAIN</span>';
   else if(s==="clear")msg.innerHTML='<span class="t">LEVEL CLEAR!</span>';
@@ -1665,7 +1665,7 @@ addEventListener("pointerup",e=>{if(sdown&&sel&&Math.hypot(e.clientX-dx0,e.clien
 $("brb").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();useBreath()});
 document.querySelectorAll(".pad button").forEach(b=>b.addEventListener("pointerdown",e=>{e.preventDefault();P.want={u:UP,d:DOWN,l:LEFT,r:RIGHT}[b.dataset.d];poke()}));
 msg.parentElement.addEventListener("pointerdown",e=>{if(e.target.closest(".pad")||e.target.closest("#tray"))return;poke()});
-$("bcode").onclick=e=>{e.stopPropagation();if(state==="title"||state==="gameover")enterCode()};
+$("bcode").onclick=e=>{e.stopPropagation();enterCode()};
 $("bstart").onclick=()=>{if(state==="title"||state==="gameover")startGame();else if(state==="paused")setState("play")};
 $("bstop").onclick=()=>{if(state==="play")setState("paused")};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="play")setState("paused");else if(document.hidden&&state==="fight"&&F&&F.phase==="fight")F.pause=true;else if(document.hidden&&state==="fp"&&FP&&FP.phase==="play")FP.pause=true});
