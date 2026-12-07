@@ -1563,10 +1563,8 @@ const dPt=(c,r)=>[228+(c-3.5)*dTw(r),dEdgeY(r)];
 const dCen=(c,r)=>dPt(c+.5,r+.5);
 const dKeyMap={q:0,"7":0,w:1,"8":1,ArrowUp:1,e:2,"9":2,a:3,"4":3,ArrowLeft:3,d:4,"6":4,ArrowRight:4,z:5,"1":5,x:6,"2":6,s:6,ArrowDown:6,c:7,"3":7};
 function dnChart(){const N=[];let prev=-1;const pick=()=>{let k;do{k=Math.floor(Math.random()*8)}while(k===prev);prev=k;return k};
-  for(let bar=2;bar<34;bar++)for(let b=0;b<4;b++){const t=bar*4*DB+b*DB;const base=t-0;let on=false,off=0;
-    on=bar<30?b%2===0:true
-    if(on)N.push({t,tile:pick(),res:0});if(off&&Math.random()<off)N.push({t:t+DB/2,tile:pick(),res:0})}
-  return N.sort((a,b)=>a.t-b.t)}
+  for(let k=8;k<136;){N.push({t:k*DB,tile:pick(),res:0});k+=Math.floor(k/4)<30?3:2}
+  return N}
 function newDN(){const zs=[[2,0,0],[4,0,0],[1,1,0],[3,1,0],[5,1,0],[0,3,1],[6,3,-1]].map((a,i)=>({v:i%4,hc:a[0],hr:a[1],side:a[2],c:a[0],r:a[1],fc:a[0],fr:a[1],hs:-9,col:DZC[i%7]}));
   return{t:0,phase:"play",pause:false,notes:dnChart(),n0:0,score:0,combo:0,maxc:0,meter:60,perf:0,good:0,miss:0,wrong:0,jt:"",jtT:0,jc:"#fff",pose:-1,poseT:-9,lit:[],zs,bi:-1,l:0,wt:0,flash:0}}
 function beginDance(){DN=newDN();FK.l=FK.r=FK.d=FK.c=0;AK.u=0;buildDnPad();setState("dance");
@@ -1580,8 +1578,8 @@ function danceKey(e){const k=e.key;if(e.repeat){e.preventDefault();return}
   const i=dKeyMap[k];if(i!==undefined){dTap(i);e.preventDefault()}}
 function dnJudge(txt,col){DN.jt=txt;DN.jc=col;DN.jtT=.6}
 function dTap(i){const f=DN;if(!f||f.phase!=="play"||f.pause)return;let best=null,bd=9,near=false;
-  for(let k=f.n0;k<f.notes.length;k++){const n=f.notes[k];if(n.t-f.t>.26)break;if(n.res)continue;const d=Math.abs(n.t-f.t);if(d>.26)continue;near=true;if(n.tile===i&&d<bd){best=n;bd=d}}
-  if(best){const perfect=bd<=.11;best.res=perfect?2:1;if(perfect){f.perf++;f.meter=Math.min(100,f.meter+2)}else{f.good++;f.meter=Math.min(100,f.meter+1)}f.combo++;f.maxc=Math.max(f.maxc,f.combo);f.score+=(perfect?300:150)*(1+Math.min(f.combo,40)/20)|0;
+  for(let k=f.n0;k<f.notes.length;k++){const n=f.notes[k];if(n.t-f.t>.55)break;if(n.res)continue;const d=Math.abs(n.t-f.t);if(d>.55)continue;near=true;if(n.tile===i&&d<bd){best=n;bd=d}}
+  if(best){const perfect=bd<=.2;best.res=perfect?2:1;if(perfect){f.perf++;f.meter=Math.min(100,f.meter+2)}else{f.good++;f.meter=Math.min(100,f.meter+1)}f.combo++;f.maxc=Math.max(f.maxc,f.combo);f.score+=(perfect?300:150)*(1+Math.min(f.combo,40)/20)|0;
     dnJudge(perfect?"PERFECT":"GOOD",perfect?"#ffd86b":"#7fe0ff");f.pose=i;f.poseT=f.t;f.lit.push({c:DTL[i].c3,r:DTL[i].r3,col:DTL[i].c,t:f.t,d:.45});beep(520+i*40,.05,"square",.05,0,0)}
   else if(near){f.wrong++;f.combo=0;f.meter=Math.max(0,f.meter-2);dnJudge("WRONG","#ff7a7a");beep(140,.08,"sawtooth",.04,-40,0)}}
 function dnEnd(win){const f=DN;try{dmus.pause()}catch(e){}if(win){f.phase="win";f.wt=0;addScore(2000+f.maxc*50);updHud();operaClear();announce("Dance-off won",.8,.9)}else{f.phase="lose";f.l=0;operaDie()}}
@@ -1595,7 +1593,7 @@ function dnTick(dt){const f=DN;if(!f)return;if(f.pause)return;
         if(cc>=2&&cc<=4&&rr>=2)continue;if(taken.has(cc+","+rr))continue;taken.add(cc+","+rr);z.fc=cc;z.fr=rr;break}
       z.hs=bi*DB;f.lit.push({c:z.fc,r:z.fr,col:z.col,t:bi*DB+.18,d:.5})})}
   f.lit=f.lit.filter(l=>f.t<l.t+l.d+.2);
-  while(f.n0<f.notes.length&&(f.notes[f.n0].res||f.t>f.notes[f.n0].t+.2)){const n=f.notes[f.n0];if(!n.res){n.res=-1;f.miss++;f.combo=0;f.meter=Math.max(0,f.meter-6);dnJudge("MISS","#ff5a5a");f.flash=.25}f.n0++}
+  while(f.n0<f.notes.length&&(f.notes[f.n0].res||f.t>f.notes[f.n0].t+.5)){const n=f.notes[f.n0];if(!n.res){n.res=-1;f.miss++;f.combo=0;f.meter=Math.max(0,f.meter-6);dnJudge("MISS","#ff5a5a");f.flash=.25}f.n0++}
   if(f.meter<=0){dnEnd(false);return}
   const last=f.notes[f.notes.length-1];if(f.t>last.t+.9){const tot=f.notes.length,acc=(f.perf+f.good)/tot;dnEnd(acc>=.6)}}
 let dBg=null;
@@ -1627,8 +1625,8 @@ function drawDance(){const f=DN;if(!f)return;if(!dBg)dBg=dnMakeBg();const t=f.t,
   f.lit.forEach(l=>{const u=t-l.t;if(u<0||u>l.d)return;quad(l.c,l.r,l.col,.75*(1-u/l.d))});
   /* upcoming notes: shrinking ring then full light */
   for(let k=f.n0;k<f.notes.length;k++){const n=f.notes[k];const u=n.t-t;if(u>1.2)break;if(n.res>0)continue;const q=DTL[n.tile];
-    if(u>0){const e=u/1.2,cx=q.c3+.5,cy=q.r3+.5,sz=.5+e*.9;const a=dPt(cx-sz/2,cy-sz/2),b=dPt(cx+sz/2,cy-sz/2),d=dPt(cx-sz/2,cy+sz/2),ee=dPt(cx+sz/2,cy+sz/2);g.save();g.globalCompositeOperation="lighter";g.strokeStyle=q.c;g.lineWidth=2.5;g.globalAlpha=.9-e*.5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(ee[0],ee[1]);g.lineTo(d[0],d[1]);g.closePath();g.stroke();g.restore();quad(q.c3,q.r3,q.c,.18+.3*(1-e))}
-    else if(u>-.2)quad(q.c3,q.r3,q.c,.85)}
+    if(u>0.5){const e=(u-.5)/.7,cx=q.c3+.5,cy=q.r3+.5,sz=.5+e*.9;const a=dPt(cx-sz/2,cy-sz/2),b=dPt(cx+sz/2,cy-sz/2),d=dPt(cx-sz/2,cy+sz/2),ee=dPt(cx+sz/2,cy+sz/2);g.save();g.globalCompositeOperation="lighter";g.strokeStyle=q.c;g.lineWidth=2.5;g.globalAlpha=.9-e*.5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(ee[0],ee[1]);g.lineTo(d[0],d[1]);g.closePath();g.stroke();g.restore();quad(q.c3,q.r3,q.c,.18+.3*(1-e))}
+    else if(u>-.5)quad(q.c3,q.r3,q.c,.85)}
   /* back spectators */
   DSPEC.slice(0,4).forEach(a=>dnSpec(a[0],a[1],a[2],a[3],a[4],t,a[5]));
   /* dancers sorted by depth */
