@@ -1357,7 +1357,7 @@ function drawChap(){const c=CH,t=c.t,w=cv.width,h=cv.height;g.fillStyle="#05030a
     g.beginPath();g.moveTo(w/2-20,95);g.lineTo(w/2+18,95);g.lineTo(w/2+34,126);g.closePath();g.fill();g.fillStyle="#fff";g.fillRect(w/2-18,92,34,6);
     g.font="22px 'Press Start 2P',monospace";g.textAlign="center";g.fillStyle="#1a0a14";g.fillText(txt.slice(0,n),w/2,74);
     if(u>1.9)fzText(CHN[c.n]||"",w/2,h-22,11,"#ffd86b");
-    if(c.n>=2&&u>2.4){g.fillStyle="rgba(5,3,14,.78)";g.fillRect(0,h-120,w,70);fzText("UNLOCK CODE - OPENS CHAPTER "+c.n,w/2,h-98,6,"#bfa8e8");fzText(lvCode(c.n),w/2,h-74,16,"#7fe0ff");fzText("ENTER IT AT THE TITLE (CODE BUTTON). TAP TO CONTINUE",w/2,h-56,5,"#bfa8e8")}}}
+    if(c.n>=2&&u>2.4){g.fillStyle="rgba(5,3,14,.8)";g.fillRect(0,h-146,w,96);if(Math.floor(t*3)%2===0)fzText("NEXT CHAPTER >>",w/2,h-124,12,"#ffd86b");fzText("UNLOCK CODE - OPENS CHAPTER "+c.n,w/2,h-100,6,"#bfa8e8");fzText(lvCode(c.n),w/2,h-76,16,"#7fe0ff");fzText("ENTER AT TITLE (CODE BUTTON). TAP TO CONTINUE",w/2,h-58,5,"#bfa8e8")}}}
 
 /* ---------- Chapter 3: archery gallery (first person, Famicom shooting-gallery style) ---------- */
 let AR=null,arBg=null;const AK={u:0},PW=1100;
