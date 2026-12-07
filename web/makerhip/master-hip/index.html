@@ -83,7 +83,7 @@ body.fside #fb-jump{grid-column:2;grid-row:1}body.fside #fb-punch{grid-column:1;
   <canvas id="cv"></canvas>
   <div id="msg"></div>
   <video id="cg-rosary" src="cg-rosary.mp4" muted playsinline preload="auto"></video><video id="cg-water" src="cg-water.mp4" muted playsinline preload="auto"></video><video id="cg-mirror" src="cg-mirror.mp4" muted playsinline preload="auto"></video><video id="cg-breath" src="cg-breath.mp4" muted playsinline preload="auto"></video><video id="cg-chant" src="cg-chant.mp4" muted playsinline preload="auto"></video>
-  <div id="tray"><button class="ctl" id="bstart">START</button><button class="ctl" id="bstop">STOP</button><span id="cards" style="display:flex;gap:6px"></span></div>
+  <div id="tray"><button class="ctl" id="bstart">START</button><button class="ctl" id="bstop">STOP</button><button class="ctl" id="bcode">CODE</button><span id="cards" style="display:flex;gap:6px"></span></div>
   <div id="fbar"><div class="dpad"><span></span><button class="mv" id="fb-u">&#9650;</button><span></span><button class="mv" id="fb-l">&#9664;</button><span class="mid"></span><button class="mv" id="fb-r">&#9654;</button><span></span><button class="mv" id="fb-d">&#9660;</button><span></span></div><div class="rcl"><div class="its"><button class="itm" id="fb-paper">PAPER x3</button><button class="itm" id="fb-water">WATER x2</button><button class="itm" id="fb-mirror">MIRROR x1</button><button class="itm" id="fb-chant">CHANT x1</button></div><div class="sp"><button id="fb-stop">STOP</button><button id="fb-start">START</button></div><div class="abc"><button class="atk" id="fb-punch"><b>A</b><small>PUNCH</small></button><button class="atk" id="fb-kick"><b>B</b><small>KICK</small></button><button class="atk jp" id="fb-jump"><b>C</b><small>JUMP</small></button></div></div></div>
   <button class="brb" id="brb">&#128579;<br>BREATH</button>
   <div class="pad"><span class="c"></span><button class="u" data-d="u">▲</button><button class="l" data-d="l">◀</button><button class="r" data-d="r">▶</button><button class="d" data-d="d">▼</button></div>
@@ -1334,12 +1334,18 @@ function drawIntro(){const I=INTRO,t=I.t,w=W*T,h2=g.canvas.height,gy=430,wide=t<
 
 /* ---------- chapter cards: jump-scare zombie says CHAPTER n ---------- */
 let CH=null;const CHN=["","THE VILLAGE","THE ALLEY","THE ARROW HUNT","THE DANCE-OFF"];
+function lvCode(n){return String(n).repeat(4)}
+function enterCode(){const raw=(prompt("UNLOCK CODE:\n1111 = CHAPTER 1 (START)\n2222 = CHAPTER 2\n3333 = CHAPTER 3\n4444 = CHAPTER 4","")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(!raw)return;
+  if(raw===lvCode(1)){startGame();return}
+  for(let n=2;n<=4;n++)if(lvCode(n)===raw){goFull();cleared=[true,true,true,true];F=null;END=null;FP=null;score=0;lives=3;level=1;extra=false;updHud();
+    if(n===2)startChapter(2,beginPart2);else if(n===3)startChapter(3,beginArch);else startChapter(4,beginDance);return}
+  alert("WRONG CODE")}
 function startChapter(n,next){CH={n,next,t:0,s1:0};FK.l=FK.r=FK.d=FK.c=0;AK.u=0;setState("chap")}
 function chapEnd(){const c=CH;if(!c)return;CH=null;c.next()}
 function chapTick(dt){const c=CH;if(!c)return;c.t+=dt;
   if(!c.s1&&c.t>=.7){c.s1=1;thump(70,1,.5,0);whoosh(.5,.3,200,3200,0);gong(110,2,.4,-.1,0,BIG);voice(900,200,.9,.12,0);cymbal(.6,.3,0)}
   if(!c.s2&&c.t>=1.6){c.s2=1;gong(480,.5,.16,.2,0)}
-  if(c.t>3.6)chapEnd()}
+  if(c.t>3.6&&c.n<2)chapEnd()}
 function drawChap(){const c=CH,t=c.t,w=cv.width,h=cv.height;g.fillStyle="#05030a";g.fillRect(0,0,w,h);
   if(t<.7){const k=t/.7;g.fillStyle="rgba(120,0,20,"+(.1+.2*k)+")";g.fillRect(0,0,w,h);g.fillStyle="#ff2a1a";const d=26-k*18,sz=2+k*9;g.fillRect(w/2-d-sz,h/2-sz/2,sz,sz);g.fillRect(w/2+d,h/2-sz/2,sz,sz);return}
   const u=t-.7,e=Math.min(1,Math.max(0,(u-.25)/.55)),sm=e*e*(3-2*e),kz=4.6+(1.9-4.6)*sm,fy=h*.5+130*4.6+(h*.84-(h*.5+130*4.6))*sm,sh=(1-sm)*16;
@@ -1350,7 +1356,8 @@ function drawChap(){const c=CH,t=c.t,w=cv.width,h=cv.height;g.fillStyle="#05030a
   if(u>.95){const txt="CHAPTER "+c.n,n=Math.min(txt.length,Math.floor((u-.95)*14));g.fillStyle="#fff";g.strokeStyle="#000";g.lineWidth=4;fpRR(g,36,26,w-72,70,14);g.fill();g.stroke();
     g.beginPath();g.moveTo(w/2-20,95);g.lineTo(w/2+18,95);g.lineTo(w/2+34,126);g.closePath();g.fill();g.fillStyle="#fff";g.fillRect(w/2-18,92,34,6);
     g.font="22px 'Press Start 2P',monospace";g.textAlign="center";g.fillStyle="#1a0a14";g.fillText(txt.slice(0,n),w/2,74);
-    if(u>1.9)fzText(CHN[c.n]||"",w/2,h-22,11,"#ffd86b")}}
+    if(u>1.9)fzText(CHN[c.n]||"",w/2,h-22,11,"#ffd86b");
+    if(c.n>=2&&u>2.4){g.fillStyle="rgba(5,3,14,.78)";g.fillRect(0,h-120,w,70);fzText("UNLOCK CODE - OPENS CHAPTER "+c.n,w/2,h-98,6,"#bfa8e8");fzText(lvCode(c.n),w/2,h-74,16,"#7fe0ff");fzText("ENTER IT AT THE TITLE (CODE BUTTON). TAP TO CONTINUE",w/2,h-56,5,"#bfa8e8")}}}
 
 /* ---------- Chapter 3: archery gallery (first person, Famicom shooting-gallery style) ---------- */
 let AR=null,arBg=null;const AK={u:0},PW=1100;
@@ -1652,6 +1659,7 @@ addEventListener("pointerup",e=>{if(sdown&&sel&&Math.hypot(e.clientX-dx0,e.clien
 $("brb").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();useBreath()});
 document.querySelectorAll(".pad button").forEach(b=>b.addEventListener("pointerdown",e=>{e.preventDefault();P.want={u:UP,d:DOWN,l:LEFT,r:RIGHT}[b.dataset.d];poke()}));
 msg.parentElement.addEventListener("pointerdown",e=>{if(e.target.closest(".pad")||e.target.closest("#tray"))return;poke()});
+$("bcode").onclick=e=>{e.stopPropagation();if(state==="title"||state==="gameover")enterCode()};
 $("bstart").onclick=()=>{if(state==="title"||state==="gameover")startGame();else if(state==="paused")setState("play")};
 $("bstop").onclick=()=>{if(state==="play")setState("paused")};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="play")setState("paused");else if(document.hidden&&state==="fight"&&F&&F.phase==="fight")F.pause=true;else if(document.hidden&&state==="fp"&&FP&&FP.phase==="play")FP.pause=true});
@@ -1672,5 +1680,5 @@ addEventListener("resize",layout);layout();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
 fsBtn();newLevel();resetActors();updHud();setState("title");requestAnimationFrame(loop);
-window.__t={beginDance,get DN(){return DN},dTap,eat,get powerGot(){return powerGot},get SBUF(){return SBUF},get spotCd(){return spotCd},get pel(){return pel},startIntro,get INTRO(){return INTRO},arBox,beginGame,beginPart2,beginArch,startChapter,get AR(){return AR},get CH(){return CH},update,render,P,get breathT(){return breathT},get hand(){return hand},get J(){return J},get state(){return state},get pelLeft(){return pelLeft},get score(){return score},get lives(){return lives},startGame,setState,startFight,startPart2,fpDo,get FP(){return FP},startEnding,heroDo,get F(){return F},get END(){return END},DOORS,get cleared(){return cleared},get frT(){return frT},canP,ROWS};
+window.__t={lvCode,beginDance,get DN(){return DN},dTap,eat,get powerGot(){return powerGot},get SBUF(){return SBUF},get spotCd(){return spotCd},get pel(){return pel},startIntro,get INTRO(){return INTRO},arBox,beginGame,beginPart2,beginArch,startChapter,get AR(){return AR},get CH(){return CH},update,render,P,get breathT(){return breathT},get hand(){return hand},get J(){return J},get state(){return state},get pelLeft(){return pelLeft},get score(){return score},get lives(){return lives},startGame,setState,startFight,startPart2,fpDo,get FP(){return FP},startEnding,heroDo,get F(){return F},get END(){return END},DOORS,get cleared(){return cleared},get frT(){return frT},canP,ROWS};
 </script></body></html>
