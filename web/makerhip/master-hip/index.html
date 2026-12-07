@@ -249,9 +249,9 @@ $("spk").textContent="SOUNDS: "+(spkOn?"CUSTOM":"ORIGINAL");
 $("spk").onclick=e=>{e.stopPropagation();spkOn=!spkOn;$("spk").textContent="SOUNDS: "+(spkOn?"CUSTOM":"ORIGINAL");try{localStorage.setItem("mh_spk",spkOn?"1":"0")}catch(e){}if(!spkOn)chantStop(.1);else sfx("zombie-spot",.5)};
 $("spk").addEventListener("pointerdown",e=>e.stopPropagation());
 const SBUF={},SFILES=["zombie-growl","zombie-spot","power3","chant"];
-function sfxLoad(){const c=AC();SFILES.forEach(n=>{if(SBUF[n]!==undefined)return;SBUF[n]=null;try{fetch(n+".mp3?v=1").then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(d=>{SBUF[n]=d}).catch(()=>{})}catch(e){}})}
+function sfxLoad(){const c=AC();SFILES.forEach(n=>{if(SBUF[n]!==undefined)return;SBUF[n]=null;try{fetch(n+".mp3?v=2").then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(d=>{SBUF[n]=d}).catch(()=>{})}catch(e){}})}
 function sfx(n,vol,rate,loop){if(!sndOn||!spkOn)return null;try{const c=AC();if(SBUF[n]===undefined){sfxLoad();return null}const b=SBUF[n];if(!b)return null;const s=c.createBufferSource(),gn=c.createGain();s.buffer=b;s.playbackRate.value=rate||1;s.loop=!!loop;gn.gain.value=vol;s.connect(gn).connect(c.destination);s.start();s._g=gn;return s}catch(e){return null}}
-let chantSrc=null;function chantStart(){chantStop(.05);chantSrc=sfx("chant",.8)}
+let chantSrc=null;function chantStart(){chantStop(.05);chantSrc=sfx("chant",1)}
 function chantStop(fade){const s=chantSrc;chantSrc=null;if(!s)return;try{const c=AC();s._g.gain.setValueAtTime(s._g.gain.value,c.currentTime);s._g.gain.linearRampToValueAtTime(0,c.currentTime+fade);s.stop(c.currentTime+fade+.02)}catch(e){}}
 let growlT=6;function growlTick(dt){growlT-=dt;if(growlT<=0){growlT=9+Math.random()*7;sfx("zombie-growl",.32,.92+Math.random()*.16)}}
 /* chapter 3 synth: bowstring creak, twang, thunk, zombie cry */
