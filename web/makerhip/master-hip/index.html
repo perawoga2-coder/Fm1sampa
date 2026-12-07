@@ -1553,7 +1553,7 @@ const dCen=(c,r)=>dPt(c+.5,r+.5);
 const dKeyMap={q:0,"7":0,w:1,"8":1,ArrowUp:1,e:2,"9":2,a:3,"4":3,ArrowLeft:3,d:4,"6":4,ArrowRight:4,z:5,"1":5,x:6,"2":6,s:6,ArrowDown:6,c:7,"3":7};
 function dnChart(){const N=[];let prev=-1;const pick=()=>{let k;do{k=Math.floor(Math.random()*8)}while(k===prev);prev=k;return k};
   for(let bar=2;bar<34;bar++)for(let b=0;b<4;b++){const t=bar*4*DB+b*DB;const base=t-0;let on=false,off=0;
-    if(bar<10)on=b%2===0;else if(bar<18)on=true;else if(bar<22)on=b%2===0;else if(bar<30){on=true;off=.35}else{on=true;off=.5}
+    on=bar<30?b%2===0:true
     if(on)N.push({t,tile:pick(),res:0});if(off&&Math.random()<off)N.push({t:t+DB/2,tile:pick(),res:0})}
   return N.sort((a,b)=>a.t-b.t)}
 function newDN(){const zs=[[2,0,0],[4,0,0],[1,1,0],[3,1,0],[5,1,0],[0,3,1],[6,3,-1]].map((a,i)=>({v:i%4,hc:a[0],hr:a[1],side:a[2],c:a[0],r:a[1],fc:a[0],fr:a[1],hs:-9,col:DZC[i%7]}));
@@ -1615,8 +1615,8 @@ function drawDance(){const f=DN;if(!f)return;if(!dBg)dBg=dnMakeBg();const t=f.t,
   const quad=(c,r,col,al)=>{const a=dPt(c,r),b=dPt(c+1,r),d=dPt(c,r+1),e=dPt(c+1,r+1);g.save();g.globalCompositeOperation="lighter";g.globalAlpha=al;g.fillStyle=col;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(e[0],e[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();g.restore()};
   f.lit.forEach(l=>{const u=t-l.t;if(u<0||u>l.d)return;quad(l.c,l.r,l.col,.75*(1-u/l.d))});
   /* upcoming notes: shrinking ring then full light */
-  for(let k=f.n0;k<f.notes.length;k++){const n=f.notes[k];const u=n.t-t;if(u>.9)break;if(n.res>0)continue;const q=DTL[n.tile];
-    if(u>0){const e=u/.9,cx=q.c3+.5,cy=q.r3+.5,sz=.5+e*.9;const a=dPt(cx-sz/2,cy-sz/2),b=dPt(cx+sz/2,cy-sz/2),d=dPt(cx-sz/2,cy+sz/2),ee=dPt(cx+sz/2,cy+sz/2);g.save();g.globalCompositeOperation="lighter";g.strokeStyle=q.c;g.lineWidth=2.5;g.globalAlpha=.9-e*.5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(ee[0],ee[1]);g.lineTo(d[0],d[1]);g.closePath();g.stroke();g.restore();quad(q.c3,q.r3,q.c,.18+.3*(1-e))}
+  for(let k=f.n0;k<f.notes.length;k++){const n=f.notes[k];const u=n.t-t;if(u>1.2)break;if(n.res>0)continue;const q=DTL[n.tile];
+    if(u>0){const e=u/1.2,cx=q.c3+.5,cy=q.r3+.5,sz=.5+e*.9;const a=dPt(cx-sz/2,cy-sz/2),b=dPt(cx+sz/2,cy-sz/2),d=dPt(cx-sz/2,cy+sz/2),ee=dPt(cx+sz/2,cy+sz/2);g.save();g.globalCompositeOperation="lighter";g.strokeStyle=q.c;g.lineWidth=2.5;g.globalAlpha=.9-e*.5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(ee[0],ee[1]);g.lineTo(d[0],d[1]);g.closePath();g.stroke();g.restore();quad(q.c3,q.r3,q.c,.18+.3*(1-e))}
     else if(u>-.2)quad(q.c3,q.r3,q.c,.85)}
   /* back spectators */
   DSPEC.slice(0,4).forEach(a=>dnSpec(a[0],a[1],a[2],a[3],a[4],t,a[5]));
