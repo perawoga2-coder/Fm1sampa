@@ -63,6 +63,11 @@ body.fighting #fbar{display:flex;justify-content:space-between;align-items:flex-
 #fbar .dn .mid{border-radius:50%;background:#1a1030;opacity:.5}
 body.dancing #fbar .dpad,body.dancing #fbar .rcl{display:none}body.dancing #fbar .dn{display:grid}body.dancing #fbar{justify-content:center}
 body.fside .dn{position:fixed;right:var(--lx);bottom:var(--by)}
+body.dancing.fside #back,body.dancing.fside #mus,body.dancing.fside #snd,body.dancing.fside #spk{left:auto;top:auto;width:calc((3*var(--b) + 5px)/2);box-sizing:border-box;text-align:center;font-size:8px;padding:6px 2px;white-space:nowrap;overflow:hidden}
+body.dancing.fside #back{right:calc(var(--lx) + (3*var(--b) + 10px)/2 + 2px);bottom:calc(var(--by) + 3*var(--b) + 10px + 46px)}
+body.dancing.fside #mus{right:var(--lx);bottom:calc(var(--by) + 3*var(--b) + 10px + 46px)}
+body.dancing.fside #snd{right:calc(var(--lx) + (3*var(--b) + 10px)/2 + 2px);bottom:calc(var(--by) + 3*var(--b) + 10px + 10px)}
+body.dancing.fside #spk{right:var(--lx);bottom:calc(var(--by) + 3*var(--b) + 10px + 10px)}
 body.fside #fbar{display:block;width:0;height:0}
 body.fside .dpad{position:fixed;left:var(--lx);bottom:var(--by)}
 body.fside .rcl{position:fixed;right:var(--lx);bottom:var(--by)}
