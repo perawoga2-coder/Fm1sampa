@@ -1335,11 +1335,17 @@ function drawIntro(){const I=INTRO,t=I.t,w=W*T,h2=g.canvas.height,gy=430,wide=t<
 /* ---------- chapter cards: jump-scare zombie says CHAPTER n ---------- */
 let CH=null;const CHN=["","THE VILLAGE","THE ALLEY","THE ARROW HUNT","THE DANCE-OFF"];
 function lvCode(n){return String(n).repeat(4)}
-function enterCode(){const raw=(prompt("UNLOCK CODE:\n1111 = CHAPTER 1 (START)\n2222 = CHAPTER 2\n3333 = CHAPTER 3\n4444 = CHAPTER 4","")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(!raw)return;
-  if(raw===lvCode(1)){startGame();return}
-  for(let n=2;n<=4;n++)if(lvCode(n)===raw){goFull();cleared=[true,true,true,true];F=null;END=null;FP=null;score=0;lives=3;level=1;extra=false;updHud();
-    if(n===2)startChapter(2,beginPart2);else if(n===3)startChapter(3,beginArch);else startChapter(4,beginDance);return}
-  alert("WRONG CODE")}
+function enterCode(){let m=$("codebox");if(!m){m=document.createElement("div");m.id="codebox";
+  m.style.cssText="position:fixed;inset:0;z-index:50;background:rgba(5,3,14,.88);display:flex;align-items:center;justify-content:center;font-family:inherit";
+  m.innerHTML='<div style="background:#1a1030;border:3px solid #7fe0ff;border-radius:12px;padding:18px;text-align:center;color:#fff;max-width:320px;width:86%"><div style="font-size:12px;color:#ffd86b;margin-bottom:10px">UNLOCK CODE</div><div style="font-size:9px;line-height:1.9;color:#bfa8e8;margin-bottom:10px">1111 = CHAPTER 1<br>2222 = CHAPTER 2<br>3333 = CHAPTER 3<br>4444 = CHAPTER 4</div><input id="codein" type="tel" inputmode="numeric" maxlength="8" autocomplete="off" style="width:90%;font:inherit;font-size:22px;text-align:center;padding:8px;border-radius:8px;border:2px solid #7fe0ff;background:#0c0820;color:#7fe0ff"><div id="codemsg" style="height:16px;font-size:9px;color:#ff7a7a;margin:6px 0"></div><button id="codeok" style="font:inherit;font-size:12px;padding:10px 18px;border-radius:8px;border:2px solid #5dff7a;background:#123;color:#5dff7a;margin-right:8px">GO</button><button id="codeno" style="font:inherit;font-size:12px;padding:10px 18px;border-radius:8px;border:2px solid #4b3470;background:#1a1030;color:#bfa8e8">CANCEL</button></div>';
+  document.body.appendChild(m);["pointerdown","click","keydown","keyup"].forEach(ev=>m.addEventListener(ev,e=>e.stopPropagation()));
+  const go=()=>{const raw=$("codein").value.replace(/[^0-9]/g,"");
+    if(raw===lvCode(1)){m.style.display="none";startGame();return}
+    for(let n=2;n<=4;n++)if(lvCode(n)===raw){m.style.display="none";goFull();cleared=[true,true,true,true];F=null;END=null;FP=null;score=0;lives=3;level=1;extra=false;updHud();
+      if(n===2)startChapter(2,beginPart2);else if(n===3)startChapter(3,beginArch);else startChapter(4,beginDance);return}
+    $("codemsg").textContent="WRONG CODE"};
+  $("codeok").onclick=go;$("codeno").onclick=()=>{m.style.display="none"};$("codein").addEventListener("keydown",e=>{if(e.key==="Enter")go()})}
+  m.style.display="flex";$("codemsg").textContent="";$("codein").value="";setTimeout(()=>$("codein").focus(),50)}
 function startChapter(n,next){CH={n,next,t:0,s1:0};FK.l=FK.r=FK.d=FK.c=0;AK.u=0;setState("chap")}
 function chapEnd(){const c=CH;if(!c)return;CH=null;c.next()}
 function chapTick(dt){const c=CH;if(!c)return;c.t+=dt;
