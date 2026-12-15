@@ -148,8 +148,8 @@ V3.maze=(function(){
    update(dt,time,w,h){
     const px=P.x+.5,pz=P.y+.5;
     if(state==="title"||state==="gameover"){const a=time*.12;camT.set(W/2,0,H/2);setCam(w,h,W/2,0,H/2,1.35,.62,a)}
-    else{const tx=clamp(px,5.2,W-5.2),tz=clamp(pz,4.6,H-4.6);if(!camInit){camT.set(tx,0,tz);camInit=true}camT.x+=(tx-camT.x)*Math.min(1,dt*5);camT.z+=(tz-camT.z)*Math.min(1,dt*5);
-      let dist=1,el=1.2;if(state==="dying"){dist=1-Math.min(1,stateT/1.4)*.3}if(state==="ready"&&stateT<1){dist=1.12-stateT*.12}
+    else{const tx=clamp(px,6.5,W-6.5),tz=clamp(pz,6.5,H-6.5);if(!camInit){camT.set(tx,0,tz);camInit=true}camT.x+=(tx-camT.x)*Math.min(1,dt*5);camT.z+=(tz-camT.z)*Math.min(1,dt*5);
+      let dist=1.5,el=.98;if(state==="dying"){dist=1.5-Math.min(1,stateT/1.4)*.4}if(state==="ready"&&stateT<1){dist=1.65-stateT*.15}
       if(sh>0){sh-=dt}setCam(w,h,camT.x,0,camT.z,dist,el,0)}
     heroLight.position.set(px,1.7,pz+.2);heroLight.intensity=(state==="dying"?Math.max(0,3.2*(1-stateT/1.4)):3.2)*(.92+.08*Math.sin(time*9));
     moon.position.set(px-6,14,pz-8);moon.target.position.set(px,0,pz);
