@@ -218,7 +218,7 @@ $("bstart").onclick=()=>{if(state==="title"||state==="gameover"){goFull();startG
 $("bstop").onclick=()=>{if(state==="play")setState("paused")};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="play")setState("paused");else if(document.hidden&&state==="fight"&&F&&F.phase==="fight")F.pause=true;else if(document.hidden&&state==="fp"&&FP&&FP.phase==="play")FP.pause=true;else if(document.hidden&&state==="arch"&&AR&&AR.phase==="play")AR.pause=true});
 ["contextmenu","selectstart","dragstart"].forEach(ev=>addEventListener(ev,e=>e.preventDefault(),{capture:true}));
-addEventListener("resize",layout);
+addEventListener("resize",layout);addEventListener("orientationchange",()=>setTimeout(layout,250));document.addEventListener("fullscreenchange",()=>setTimeout(layout,150));if(window.visualViewport)visualViewport.addEventListener("resize",layout);
 
 /* ---------- boot ---------- */
 let lastT=performance.now(),errOnce={},slowT=0;R3.q=1;
