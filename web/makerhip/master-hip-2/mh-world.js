@@ -169,6 +169,11 @@ V3.maze=(function(){
     const stars=new T.Group();for(let s=0;s<3;s++){const st=R3.sprite(0xffe066,.28,1);stars.add(st)}stars.position.y=2.6;stars.visible=false;inner.add(stars);
     const ring=new T.Mesh(new T.RingGeometry(.6,.72,28),new T.MeshBasicMaterial({color:0xffe278,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;h.add(ring);
     return{h,inner,aura,eyes,q,stars,ring}});
+  const gms=[];const gmClock=new T.Clock();
+  if(window.MHLoad){new MHLoad.GLTFLoader().load("Soldier.glb",gl=>{try{zH.forEach((o,i)=>{const m=MHLoad.SkeletonUtils.clone(gl.scene);const w=new T.Group();w.add(m);w.rotation.y=Math.PI/2;w.scale.setScalar(1.05);
+      m.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false;n.material=n.material.clone();n.material.userData.c0=n.material.color.clone();n.material.userData.vein=true}});
+      const mx=new T.AnimationMixer(m),acts={};gl.animations.forEach(a=>{if(a.name!=="TPose")acts[a.name]=mx.clipAction(a)});acts.Walk.play();
+      o.inner.add(w);zr[i].root.visible=false;o.gm={w,mx,acts,cur:"Walk",mats:[]};m.traverse(n=>{if(n.isMesh)o.gm.mats.push(n.material)});gms.push(o.gm)})}catch(e){console.warn("soldier fail",e)}},undefined,e=>console.warn("model load fail",e))}
   const heroGlow=R3.sprite(0xffd84a,2.4,.28);heroGlow.position.y=1.0;heroH.add(heroGlow);
   const breathBar=new T.Mesh(new T.RingGeometry(.35,.42,32,1,0,6.283),new T.MeshBasicMaterial({color:0x8ad8ff,transparent:true,opacity:.9,side:T.DoubleSide,depthTest:false}));breathBar.position.y=1.9;breathBar.visible=false;heroH.add(breathBar);
   const parts=new R3.Particles(900,.16);scene.add(parts.pts);V3.mazeParts=parts;
@@ -213,8 +218,8 @@ V3.maze=(function(){
      breathBar.visible=breathT>0;if(breathT>0){const k=breathT/BREATH_T;breathBar.geometry.dispose();breathBar.geometry=new T.RingGeometry(.35,.42,32,1,Math.PI/2,6.283*k);breathBar.rotation.set(0,0,0);breathBar.quaternion.copy(cam.quaternion)}}
     /* zombies */
     J.forEach((j,i)=>{const o=zH[i],r=zr[i];const X=j.x+.5,Z=j.y+.5;const eaten=j.mode==="eaten";o.h.visible=state!=="title"&&!(state==="dying"&&stateT>.7);
-      o.h.position.set(X,0,Z);r.root.visible=!eaten;o.aura.visible=!eaten;o.eyes.visible=eaten;
-      let arc=0;if(j.mode==="house")arc=Math.abs(Math.sin(j.bob))*.12;else if(j.moving)arc=Math.sin(Math.PI*Math.min(1,j.p))*(j.fr?.22:.42);
+      o.h.position.set(X,0,Z);r.root.visible=!eaten&&!o.gm;if(o.gm){o.gm.w.visible=!eaten;const want=(j.mode==='house'||!j.moving)?'Idle':(j.mode==='chase'||j.fr?'Run':'Walk');if(want!==o.gm.cur&&o.gm.acts[want]){o.gm.acts[want].reset().play();o.gm.acts[o.gm.cur].crossFadeTo(o.gm.acts[want],.25,false);o.gm.cur=want}o.gm.mx.update(dt);const tc=j.fr?0x4a64ff:ZV[i].vein;o.gm.mats.forEach(q=>{q.color.copy(q.userData.c0).multiply(new T.Color(j.fr?0x6a80ff:0x9bc08a));q.emissive&&q.emissive.set(j.fr?0x0a1a60:0x140c04)})}o.aura.visible=!eaten;o.eyes.visible=eaten;
+      let arc=0;if(o.gm){}else if(j.mode==="house")arc=Math.abs(Math.sin(j.bob))*.12;else if(j.moving)arc=Math.sin(Math.PI*Math.min(1,j.p))*(j.fr?.22:.42);
       if(eaten){o.eyes.position.y=.15+Math.abs(Math.sin(time*10+j.id))*.15}
       const d=j.dir||LEFT;o.inner.rotation.y=Math.atan2(-d.y,d.x);
       const fr=j.fr,flash=fr&&frT<2&&Math.floor(time*8)%2===0;
