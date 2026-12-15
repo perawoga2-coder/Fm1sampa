@@ -36,32 +36,32 @@ V3.flicker=(arr,time)=>{for(const l of arr){const u=l.userData,k=.85+.15*Math.si
    MAZE (chapter 1): village streets, tiled roofs, lanterns, doors of the four boss houses
    ====================================================================== */
 V3.maze=(function(){
-  const scene=mkScene(0x080b1c,.02,[0x8a98d8,0x2a2036,1.25]);
-  const moon=sunLight(0xb8c4ff,1.5,-6,14,-8,12,2048);scene.add(moon,moon.target);
+  const scene=mkScene(0x070a16,.034,[0x6a7cb0,0x1c1420,.85]);
+  const moon=sunLight(0x9fb0f0,1.05,-6,14,-8,12,2048);scene.add(moon,moon.target);
   const hero=R3.hero(),zr=[];for(let i=0;i<4;i++)zr.push(R3.zombie(ZV[i]));
-  const heroLight=new T.PointLight(0xffc27a,3.2,7.5,1.6);heroLight.castShadow=false;scene.add(heroLight);
+  const heroLight=new T.PointLight(0xffb060,8,8,1.5);heroLight.castShadow=false;scene.add(heroLight);
   const grp=new T.Group();scene.add(grp);
   const cam=new T.PerspectiveCamera(42,1,.1,120);
   const TSZ=48,lant=[],lights=[],cand=[];
   /* floor texture */
   const fc=cnv(W*TSZ,H*TSZ),f=fc.getContext("2d"),s=TSZ/24;
-  f.scale(s,s);f.fillStyle="#0e1020";f.fillRect(0,0,W*24,H*24);
+  f.scale(s,s);f.fillStyle="#14161d";f.fillRect(0,0,W*24,H*24);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(ch(x,y)==="#")continue;const c=ch(x,y),X=x*24,Y=y*24,court=x>=6&&x<=12&&y>=7&&y<=11;
-    f.save();f.beginPath();f.rect(X,Y,24,24);f.clip();f.fillStyle=c==="G"?"#1c0e13":court?"#2a1620":"#161a2c";f.fillRect(X,Y,24,24);
-    const cols=court?["#3a2230","#442a38","#35202c"]:["#2a3048","#323a56","#262c42"];
+    f.save();f.beginPath();f.rect(X,Y,24,24);f.clip();f.fillStyle=c==="G"?"#1c0e13":court?"#2a1c1c":"#1b1d25";f.fillRect(X,Y,24,24);
+    const cols=court?["#4a3030","#523838","#432c2c"]:["#3b3e48","#454955","#34373f"];
     const st=(sx,sy,w,h,i)=>{f.fillStyle=cols[Math.floor(hash(x*7+i,y*5+sy)*3)];f.beginPath();f.roundRect?f.roundRect(sx,sy,w,h,2.5):f.rect(sx,sy,w,h);f.fill();f.fillStyle="rgba(255,255,255,.07)";f.fillRect(sx+1,sy,w-2,1);f.fillStyle="rgba(0,0,0,.25)";f.fillRect(sx,sy+h-1,w,1)};
     if(c!=="G"){st(X+1,Y+1,10,10,1);st(X+13,Y+1,10,10,2);st(X-5,Y+13,10,10,3);st(X+7,Y+13,10,10,4);st(X+19,Y+13,10,10,5)}
     else{f.strokeStyle="#4a2430";f.lineWidth=1;f.strokeRect(X+3.5,Y+3.5,17,17);f.beginPath();f.moveTo(X+3,Y+3);f.lineTo(X+21,Y+21);f.moveTo(X+21,Y+3);f.lineTo(X+3,Y+21);f.stroke()}
-    if(c!=="G"&&hash(x,y)>.7){f.fillStyle="#24402c";f.fillRect(X+3+Math.floor(hash(x+1,y)*14),Y+3+Math.floor(hash(x,y+1)*14),3,2)}
+    if(c!=="G"&&hash(x,y)>.7){f.fillStyle="#2c4a30";f.fillRect(X+3+Math.floor(hash(x+1,y)*14),Y+3+Math.floor(hash(x,y+1)*14),3,2)}
     if(c==="-"){f.fillStyle="#a8322c";f.fillRect(X,Y+10,24,4);f.fillStyle="#ffd84a";f.fillRect(X+3,Y+11,2,2);f.fillRect(X+19,Y+11,2,2)}
     f.restore()}
   const floorT=new T.CanvasTexture(fc);floorT.colorSpace=T.SRGBColorSpace;floorT.anisotropy=8;
   const floor=mk(new T.PlaneGeometry(W,H),stdM(0xffffff,{map:floorT,bumpMap:floorT,bumpScale:1.6,roughness:.85}),W/2,0,H/2);floor.rotation.x=-Math.PI/2;floor.castShadow=false;grp.add(floor);
-  const ground=mk(new T.PlaneGeometry(160,160),stdM(0x0a0d1c,{map:tex.noise("#10142a",.14),roughness:1}),W/2,-.02,H/2);ground.rotation.x=-Math.PI/2;ground.material.map.repeat.set(60,60);ground.castShadow=false;grp.add(ground);
+  const ground=mk(new T.PlaneGeometry(160,160),stdM(0x0a0d1c,{map:tex.noise("#101c14",.16),roughness:1}),W/2,-.02,H/2);ground.rotation.x=-Math.PI/2;ground.material.map.repeat.set(60,60);ground.castShadow=false;grp.add(ground);
   /* walls + roofs (instanced) */
   const wl=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(isW(x,y))wl.push([x,y]);
   const WH=.55,RH=.2;
-  const wallM=stdM(0xffffff,{map:tex.brick("#a89098"),roughness:.9});
+  const wallM=stdM(0xffffff,{map:tex.plaster("#b5ab9a",9),roughness:.9});
   const walls=new T.InstancedMesh(BG(1,WH,1),wallM,wl.length);walls.castShadow=true;walls.receiveShadow=true;
   /* roof prism with uv-mapped slopes */
   function prism(){const g=new T.BufferGeometry(),hw=.64,L=1.02,hh=RH;const v=[],uv=[],nr=[],idx=[];
@@ -70,16 +70,41 @@ V3.maze=(function(){
     let b=v.length/3;add([-hw,0,-L/2],[0,0],[-nx,ny,0]);add([0,hh,-L/2],[1,0],[-nx,ny,0]);add([0,hh,L/2],[1,1],[-nx,ny,0]);add([-hw,0,L/2],[0,1],[-nx,ny,0]);idx.push(b,b+2,b+1,b,b+3,b+2);
     b=v.length/3;add([0,hh,-L/2],[0,0],[nx,ny,0]);add([hw,0,-L/2],[1,0],[nx,ny,0]);add([hw,0,L/2],[1,1],[nx,ny,0]);add([0,hh,L/2],[0,1],[nx,ny,0]);idx.push(b,b+2,b+1,b,b+3,b+2);
     g.setAttribute("position",new T.Float32BufferAttribute(v,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("normal",new T.Float32BufferAttribute(nr,3));g.setIndex(idx);return g}
-  const roofM=stdM(0xffffff,{map:tex.roof("#6a3a30","#82483a"),roughness:.55,metalness:.1});roofM.map.repeat.set(1,1);
-  const roofs=new T.InstancedMesh(prism(),roofM,wl.length);roofs.castShadow=true;roofs.receiveShadow=true;
-  const ridgeM=stdM(0x7a4a3a,{roughness:.5});const ridges=new T.InstancedMesh(BG(1.03,.06,.1),ridgeM,wl.length);ridges.castShadow=true;
+  function curvedRoof(){const hw=.7,L=1.02,N=22,top=[],bot=[];
+    for(let i=0;i<=N;i++){const x=-hw+2*hw*i/N,t=Math.abs(x)/hw,y=RH*1.35*(1-t)+.1*Math.pow(t,5);top.push([x,y])}
+    for(let i=N;i>=0;i--){const x=-hw+2*hw*i/N,t=Math.abs(x)/hw,y=RH*1.35*(1-t)+.1*Math.pow(t,5)-.045;bot.push([x*.96,y])}
+    const sh=new T.Shape();[...top,...bot].forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));
+    const g=new T.ExtrudeGeometry(sh,{depth:L,bevelEnabled:false});g.translate(0,0,-L/2);const ps=g.attributes.position,uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(ps.getZ(i)+.5)*2.4,(ps.getX(i)+.8)*1.6);g.computeVertexNormals();return g}
+  V3._curvedRoof=curvedRoof;
+  const roofM=stdM(0xffffff,{map:tex.roof("#33373f","#454a55"),roughness:.55,metalness:.1});roofM.map.repeat.set(1,1);
+  const roofs=new T.InstancedMesh(curvedRoof(),roofM,wl.length);roofs.castShadow=true;roofs.receiveShadow=true;
+  const ridgeM=stdM(0x23252b,{roughness:.5});const ridges=new T.InstancedMesh(BG(1.03,.06,.1),ridgeM,wl.length);ridges.castShadow=true;
   const dm=new T.Object3D(),col=new T.Color();
   wl.forEach(([x,y],i)=>{let a=0,bq=0,l=0,rr=0;while(y-1-a>=0&&isW(x,y-1-a))a++;while(y+1+bq<H&&isW(x,y+1+bq))bq++;while(x-1-l>=0&&isW(x-1-l,y))l++;while(x+1+rr<W&&isW(x+1+rr,y))rr++;
     const runV=a+bq+1,runH=l+rr+1,horiz=runH>=runV;
-    dm.position.set(x+.5,WH/2,y+.5);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();walls.setMatrixAt(i,dm.matrix);col.setHSL(.62+hash(x,y)*.05,.12,.28+hash(y,x)*.07);walls.setColorAt(i,col);
+    dm.position.set(x+.5,WH/2,y+.5);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();walls.setMatrixAt(i,dm.matrix);col.setHSL(.09+hash(x,y)*.03,.1,.34+hash(y,x)*.1);walls.setColorAt(i,col);
     dm.position.set(x+.5,WH,y+.5);dm.rotation.set(0,horiz?Math.PI/2:0,0);dm.updateMatrix();roofs.setMatrixAt(i,dm.matrix);
-    dm.position.set(x+.5,WH+RH,y+.5);dm.updateMatrix();ridges.setMatrixAt(i,dm.matrix)});
+    dm.position.set(x+.5,WH+RH*1.34,y+.5);dm.updateMatrix();ridges.setMatrixAt(i,dm.matrix)});
   grp.add(walls,roofs,ridges);
+  /* ancient town surroundings: river with stone bridges at the tunnel, forest ring, pagoda */
+  {const waterM=new T.MeshStandardMaterial({color:0x0b1c2e,roughness:.12,metalness:.55,emissive:0x061220,emissiveIntensity:.7});
+   const stM=stdM(0xffffff,{map:tex.slab("#3c3e44","#34363c",4),roughness:.9});
+   for(const sd of[-1,1]){const cx=sd<0?-2.6:W+2.6;
+    const wp=mk(new T.PlaneGeometry(2.8,H+16),waterM,cx,-.05,H/2,false);wp.rotation.x=-Math.PI/2;grp.add(wp);
+    for(const e of[-1,1])grp.add(mk(BG(.5,.3,H+16),stM,cx+e*1.55,.05,H/2));
+    const bz=TUN+.5,bl=5.2,bc=sd<0?-2.4:W+2.4;
+    grp.add(mk(BG(bl,.14,1.5),stM,bc,.2,bz));
+    for(const e of[-1,1]){grp.add(mk(BG(bl,.14,.12),stM,bc,.4,bz+e*.7));for(let q=-2;q<=2;q++)grp.add(mk(BG(.14,.3,.14),stM,bc+q*1.1,.38,bz+e*.7))}}
+   const tg1=new T.ConeGeometry(.62,1.7,7),tg2=new T.ConeGeometry(.44,1.4,7);const tm=stdM(0x0e2418,{roughness:1});
+   const spots=[];for(let i=0;i<420&&spots.length<190;i++){const x=-17+hash(i,3)*(W+34),z=-15+hash(i,7)*(H+30);if(x>-5.4&&x<W+5.4&&z>-3&&z<H+1.8)continue;spots.push([x,z,.7+hash(i,11)*1.0])}
+   const t1=new T.InstancedMesh(tg1,tm,spots.length),t2=new T.InstancedMesh(tg2,tm,spots.length);const tmx=new T.Object3D();
+   spots.forEach((q,i)=>{tmx.position.set(q[0],.85*q[2],q[1]);tmx.scale.setScalar(q[2]);tmx.rotation.y=i;tmx.updateMatrix();t1.setMatrixAt(i,tmx.matrix);tmx.position.y=1.9*q[2];tmx.updateMatrix();t2.setMatrixAt(i,tmx.matrix)});grp.add(t1,t2);
+   const pg=new T.Group();pg.position.set(W/2+4,0,-4.2);const pm=stdM(0x4a2a24,{roughness:.8}),pr=stdM(0xffffff,{map:tex.roof("#2a2d34","#3a3e48"),roughness:.6});
+   pg.add(mk(BG(2.6,.5,2.6),stM,0,.25,0));
+   for(let i=0;i<5;i++){const w=1.5-.2*i,y=.5+i*.95;pg.add(mk(BG(w,.7,w),pm,0,y+.35,0));const ra=mk(curvedRoof(),pr,0,y+.72,0);ra.scale.set(w*1.5,1.5,w*1.9);pg.add(ra);const rb=mk(curvedRoof(),pr,0,y+.72,0);rb.scale.set(w*1.5,1.5,w*1.9);rb.rotation.y=Math.PI/2;pg.add(rb)}
+   pg.add(mk(new T.ConeGeometry(.08,.9,6),stdM(0xd9a520,{metalness:.8,roughness:.3}),0,5.7,0));
+   const pgl=R3.sprite(0xff8a3a,2.4,.5);pgl.position.set(0,2.2,1);pg.add(pgl);grp.add(pg)}
   /* facade details on south sides */
   const winM=new T.MeshStandardMaterial({map:tex.window,emissive:0xffa24a,emissiveMap:tex.window,emissiveIntensity:1.1,roughness:.6});
   const doorM=stdM(0xffffff,{map:tex.door,roughness:.8});const redM=stdM(0x8a2a22);const baseM=stdM(0x2a1c22,{roughness:1});
@@ -90,7 +115,7 @@ V3.maze=(function(){
     if(hash(x+9,y*5)>.6){const l=lanternObj(X+.36,.62,Z+.12,.9);grp.add(l);lant.push(l);cand.push(new T.Vector3(X+.36,.62,Z+.35))}
     if(!isW(x-1,y)){grp.add(mk(BG(.04,WH,.04),redM,x+.02,WH/2,Z-.02,false))}if(!isW(x+1,y)){grp.add(mk(BG(.04,WH,.04),redM,x+.98,WH/2,Z-.02,false))}});
   /* light pool */
-  for(let i=0;i<5;i++){const l=new T.PointLight(0xff9a50,2.6,5,1.8);l.castShadow=false;scene.add(l);lights.push(l)}
+  for(let i=0;i<5;i++){const l=new T.PointLight(0xff8a40,6,6,1.6);l.castShadow=false;scene.add(l);lights.push(l)}
   /* pellets */
   const noteM=stdM(0xffffff,{map:TX.coin,emissive:0xffb830,emissiveIntensity:.55,roughness:.35,metalness:.7});
   const cg=new T.CylinderGeometry(.115,.115,.025,20);cg.rotateZ(Math.PI/2);
@@ -113,6 +138,8 @@ V3.maze=(function(){
     const gl=R3.sprite(H_.accent,2.2,.6);gl.position.y=.6;g.add(gl);
     const seal=mk(new T.PlaneGeometry(.5,.5),new T.MeshBasicMaterial({map:ctex(64,64,(x)=>{x.fillStyle="rgba(30,30,40,.9)";x.fillRect(0,0,64,64);x.strokeStyle="#3adf7a";x.lineWidth=9;x.beginPath();x.moveTo(14,34);x.lineTo(28,48);x.lineTo(52,16);x.stroke()}),transparent:true}),0,.55,.04,false);seal.visible=false;g.add(seal);
     g.userData={por,gl,seal,pil,roofM:rm};grp.add(g);doors.push(g)});
+  const warpMark=new T.Group(),warpRing=new T.Mesh(new T.RingGeometry(.28,.4,28),new T.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:.4,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));warpRing.rotation.x=-Math.PI/2;warpMark.add(warpRing);
+  const warpSp=R3.sprite(0xff4a2a,2.2,.4);warpSp.position.y=.3;warpMark.add(warpSp);warpMark.visible=false;grp.add(warpMark);
   /* traps */
   const trapObjs=new Map();
   function trapObj(k){const g=new T.Group();
@@ -151,16 +178,17 @@ V3.maze=(function(){
     else{const tx=clamp(px,6.5,W-6.5),tz=clamp(pz,6.5,H-6.5);if(!camInit){camT.set(tx,0,tz);camInit=true}camT.x+=(tx-camT.x)*Math.min(1,dt*5);camT.z+=(tz-camT.z)*Math.min(1,dt*5);
       let dist=1.5,el=.98;if(state==="dying"){dist=1.5-Math.min(1,stateT/1.4)*.4}if(state==="ready"&&stateT<1){dist=1.65-stateT*.15}
       if(sh>0){sh-=dt}setCam(w,h,camT.x,0,camT.z,dist,el,0)}
-    heroLight.position.set(px,1.7,pz+.2);heroLight.intensity=(state==="dying"?Math.max(0,3.2*(1-stateT/1.4)):3.2)*(.92+.08*Math.sin(time*9));
+    heroLight.position.set(px,1.7,pz+.2);heroLight.intensity=(state==="dying"?Math.max(0,8*(1-stateT/1.4)):8)*(.92+.08*Math.sin(time*9));
     moon.position.set(px-6,14,pz-8);moon.target.position.set(px,0,pz);
     /* nearest lanterns light up */
-    const sorted=cand.map(c=>[(c.x-px)*(c.x-px)+(c.z-pz)*(c.z-pz),c]).sort((a,b)=>a[0]-b[0]);lights.forEach((l,i)=>{if(sorted[i]){l.position.copy(sorted[i][1]);l.intensity=2.4*(.85+.15*Math.sin(time*5+i*2.1)+.05*Math.sin(time*13+i))}});
+    const sorted=cand.map(c=>[(c.x-px)*(c.x-px)+(c.z-pz)*(c.z-pz),c]).sort((a,b)=>a[0]-b[0]);lights.forEach((l,i)=>{if(sorted[i]){l.position.copy(sorted[i][1]);l.intensity=5.5*(.85+.15*Math.sin(time*5+i*2.1)+.05*Math.sin(time*13+i))}});
     V3.flicker(lant,time);
     /* notes */
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=pelIdx[x+","+y];if(i===undefined)continue;const on=pel&&pel[y][x]===1;if(on){dm.position.set(x+.5,.34+Math.sin(time*3+x+y)*.03,y+.5);dm.rotation.set(0,time*2.2+x*.7,0);dm.scale.setScalar(1)}else{dm.position.set(0,-9,0);dm.scale.setScalar(.0001)}dm.updateMatrix();notes.setMatrixAt(i,dm.matrix)}
     notes.instanceMatrix.needsUpdate=true;
     flames.forEach(fl=>{const on=pel&&pel[fl.userData.y][fl.userData.x]===2;fl.visible=on;if(on){const t=time*14+fl.userData.ph;fl.userData.c1.scale.set(1+.1*Math.sin(t),1+.2*Math.sin(t*1.3),1+.1*Math.sin(t));fl.userData.c2.scale.set(1,1+.25*Math.sin(t*1.7),1);fl.userData.sp.material.opacity=.55+.2*Math.sin(t)}});
-    doors.forEach((g,k)=>{const cl=cleared[k],u=g.userData;u.por.visible=!cl;u.gl.visible=!cl;u.seal.visible=cl;u.por.material.opacity=.4+.2*Math.sin(time*4+k);u.roofM.color.set(cl?0x44464e:HOUSE[k].roof);u.roofM.map.dispose&&0});
+    doors.forEach(g=>{g.visible=false});
+    if(WARP.cell){const dd=Math.abs(WARP.cell.x-P.cx)+Math.abs(WARP.cell.y-P.cy),show=pelLeft===0||WARP.clock>WARP.need+25||dd<4;warpMark.visible=show;if(show){warpMark.position.set(WARP.cell.x+.5,.05,WARP.cell.y+.5);const k=.5+.5*Math.sin(time*3);warpRing.material.opacity=.25+.35*k;warpRing.scale.setScalar(.9+.25*k);warpSp.material.opacity=.3+.3*k}}else warpMark.visible=false;
     /* traps */
     const seen=new Set();traps.forEach(q=>{seen.add(q);let o=trapObjs.get(q);if(!o){o=trapObj(q.k);o.position.set(q.x+.5,0,q.y+.5);scene.add(o);trapObjs.set(q,o)}o.rotation.y=time*.8;const p=o.userData.pips;if(o.userData.n!==q.uses){o.userData.n=q.uses;while(p.children.length)p.remove(p.children[0]);for(let i=0;i<q.uses;i++){const b=new T.Mesh(new T.SphereGeometry(.05,8,6),new T.MeshBasicMaterial({color:0xffe9a0}));b.position.x=(i-(q.uses-1)/2)*.14;p.add(b)}}o.userData.ring.material.opacity=.45+.2*Math.sin(time*5)});
     for(const [q,o] of trapObjs)if(!seen.has(q)){scene.remove(o);trapObjs.delete(q)}

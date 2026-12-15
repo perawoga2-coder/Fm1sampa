@@ -41,7 +41,7 @@ function newLevel(){itemReset();
   for(let y=0;y<H;y++){pel.push([]);for(let x=0;x<W;x++){const c=ch(x,y);const v=c==="."?1:c==="o"?2:0;pel[y].push(v);if(v)pelLeft++}}
   DOORS.forEach(d=>{if(pel[d.y][d.x]){pel[d.y][d.x]=0;pelLeft--}});
 }
-function resetActors(){cut=null;breathT=0;breathG=0;hideCG();
+function resetActors(){warpReset();cut=null;breathT=0;breathG=0;hideCG();
   Object.assign(P,mk(9,15),{want:null,dir:LEFT,alive:true,chew:0,dieT:0});
   const hop=Math.max(.17,.26-.012*(level-1));
   const defs=[[9,7,"scatter",0],[8,9,"house",2.5],[9,9,"house",6],[10,9,"house",10]];
@@ -135,7 +135,7 @@ function canG(x,y,j){if(y===TUN&&(x<0||x>=W))return true;const c=ch(x,y);if(c===
 function wrap(e){if(e.cx<0)e.cx=W;else if(e.cx>=W)e.cx=-1}
 function updPos(e){e.x=e.cx+(e.tx-e.cx)*e.p;e.y=e.cy+(e.ty-e.cy)*e.p}
 
-function stepPlayer(dt){
+function stepPlayer(dt){warpStep(dt);
   let dist=(4.7+Math.min(.8,.06*level))*dt;
   if(P.moving&&P.want&&P.dir&&P.want.x===-P.dir.x&&P.want.y===-P.dir.y){[P.cx,P.tx]=[P.tx,P.cx];[P.cy,P.ty]=[P.ty,P.cy];P.p=1-P.p;P.dir=P.want}
   let guard=0;
@@ -145,7 +145,7 @@ function stepPlayer(dt){
       if(!d){P.chew=0;break}
       P.dir=d;P.moving=true;P.tx=P.cx+d.x;P.ty=P.cy+d.y;P.p=0}
     const rem=1-P.p;
-    if(dist>=rem){dist-=rem;P.cx=P.tx;P.cy=P.ty;P.p=0;P.moving=false;wrap(P);P.tx=P.cx;P.ty=P.cy;eat(P.cx,P.cy);if(state==="play"){const dr=DOORS.find(d=>d.x===P.cx&&d.y===P.cy&&!cleared[d.k]);if(dr){startFight(dr.k);break}}}
+    if(dist>=rem){dist-=rem;P.cx=P.tx;P.cy=P.ty;P.p=0;P.moving=false;wrap(P);P.tx=P.cx;P.ty=P.cy;eat(P.cx,P.cy);if(state==="play"){if(WARP.cell&&WARP.cell.x===P.cx&&WARP.cell.y===P.cy){const wk=warpNextK();if(wk>=0){WARP.cell=null;startFight(wk);break}}}}
     else{P.p+=dist;dist=0}
   }
   P.chew+=dt;updPos(P);
@@ -277,6 +277,13 @@ function update(dt){
   popups.forEach(p=>p.t-=dt);popups=popups.filter(p=>p.t>0);
 }
 const DOORS=[{x:1,y:1,k:0},{x:17,y:1,k:1},{x:1,y:19,k:2},{x:17,y:19,k:3}];
+/* boss houses are not placed on the map: after a while a hidden spot appears somewhere in the town and stepping on it warps the hero into the next house */
+const WARP={clock:0,need:40,cell:null,k:0};
+function warpNextK(){return cleared.findIndex(c=>!c)}
+function warpPick(){const c=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(y===TUN||ch(x,y)!==".")continue;if(y>=7&&y<=11&&x>=6&&x<=12)continue;if(Math.abs(x-P.cx)+Math.abs(y-P.cy)<9)continue;c.push([x,y])}
+  const q=c[Math.floor(Math.random()*c.length)]||[1,1];WARP.cell={x:q[0],y:q[1]}}
+function warpReset(){WARP.clock=0;WARP.need=38+Math.random()*22;WARP.cell=null;WARP.k=warpNextK()}
+function warpStep(dt){if(state!=="play")return;const k=warpNextK();if(k<0){WARP.cell=null;return}WARP.k=k;WARP.clock+=dt;if((WARP.clock>=WARP.need||pelLeft===0)&&!WARP.cell)warpPick()}
 let cleared=[false,false,false,false],F=null,END=null;
 const HOUSE=[
  {name:"MOONLIT COURTYARD",boss:"BLUE JIANGSHI",roof:"#3a4fb8",wall:"#d8ccb0",accent:"#a24bff"},
@@ -306,9 +313,9 @@ function startFight(k){const B=BOSS[k];
    b:{x:340,y:0,vy:0,vx:0,face:-1,hp:B.hp,max:B.hp,st:"idle",t:.9,cdA:1.4,mv:null,flash:0,seal:0,hopFrom:0,hopTo:0,did:false,enr:false},
    it:{paper:3,water:2,mirror:1,chant:1},pr:[],fx:[]};
   FK.l=FK.r=FK.d=FK.c=FK.u=0;ctlLabels("fight");setState("fight");fbUpd();
-  gong(150,1.3,.32,-.04,0,BIG);cymbal(.5,.25,.1);announce("House "+(k+1),.7,.8)}
+  gong(150,1.5,.15,-.04,0,BIG);cymbal(.5,.1,.1);announce("House "+(k+1),.7,.8)}
 function endFight(won){const k=F.k,hp=F.h.hp;FK.l=FK.r=FK.d=FK.u=0;F=null;
-  if(won){cleared[k]=true;addScore(1000*(k+1)+hp*100);updHud();P.want=null;if(cleared.every(Boolean)&&pelLeft===0){startEnding();return}if(cleared.every(Boolean)){bannerTxt="COLLECT EVERY ITEM TO FINISH";bannerT=2.4}setState("ready")}
+  if(won){cleared[k]=true;warpReset();addScore(1000*(k+1)+hp*100);updHud();P.want=null;if(cleared.every(Boolean)&&pelLeft===0){startEnding();return}if(cleared.every(Boolean)){bannerTxt="COLLECT EVERY ITEM TO FINISH";bannerT=2.4}setState("ready")}
   else{lives--;updHud();if(lives<=0)setState("gameover");else{resetActors();setState("ready")}}}
 function fxBurst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=40+Math.random()*160;F.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v+40,l:.4+Math.random()*.4,c:col,s:2+Math.random()*3})}}
 function endAct(){const h=F.h;h.act=null;h.at=0;h.hit=false;h.canc=false;h.lv=0}
